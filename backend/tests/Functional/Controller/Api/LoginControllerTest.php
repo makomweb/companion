@@ -24,11 +24,11 @@ class LoginControllerTest extends DBAwareWebTestCase
         assert(is_string($content));
 
         $response = json_decode($content, true, 512, \JSON_THROW_ON_ERROR);
-        assert(\is_array($response));
+        assert(is_array($response));
         assert(is_string($response['status'] ?? null));
-        assert(\is_array($response['user'] ?? null));
+        assert(is_array($response['user'] ?? null));
         assert(is_string($response['user']['email'] ?? null));
-        assert(\is_array($response['user']['roles'] ?? null));
+        assert(is_array($response['user']['roles'] ?? null));
 
         self::assertEquals('success', $response['status']);
         self::assertEquals(self::TEST_EMAIL, $response['user']['email']);

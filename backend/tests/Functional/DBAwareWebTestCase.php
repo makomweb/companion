@@ -36,7 +36,7 @@ abstract class DBAwareWebTestCase extends WebTestCase
         $schemaTool = new SchemaTool($em);
         $metadata = $em->getMetadataFactory()->getAllMetadata();
 
-        if ([] === $metadata) {
+        if (empty($metadata)) {
             return;
         }
 
