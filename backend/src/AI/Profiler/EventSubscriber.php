@@ -11,12 +11,12 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Subscribes the DataCollector to the Chat agent's event dispatcher.
+ * Subscribes the event store to the Chat agent's event dispatcher.
  *
- * This listener runs early on KernelEvents::REQUEST and subscribes the data
- * collector to capture all Neuron-AI ObservabilityEvents during request handling.
+ * This listener runs early on KernelEvents::REQUEST and subscribes the event store
+ * to capture all Neuron-AI ObservabilityEvents during request handling.
  *
- * The collector is then available in the Symfony Web Profiler panel.
+ * The event store is then available in the Symfony Web Profiler data collector.
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 1000)]
 final readonly class EventSubscriber
