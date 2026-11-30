@@ -35,3 +35,20 @@ services:
 
     App\AI\ObservableChat:
         public: true
+
+    Twig\Extra\String\StringExtension:
+        tags:
+            - 'twig.extension'
+
+    Twig\Extra\Markdown\MarkdownExtension:
+        tags:
+            - 'twig.extension'
+
+    Twig\Extra\Markdown\MarkdownRuntime:
+        tags:
+            - 'twig.runtime'
+
+    Twig\Extra\Markdown\MarkdownInterface:
+        alias: 'Twig\Extra\Markdown\DefaultMarkdown'
+
+    Twig\Extra\Markdown\DefaultMarkdown:

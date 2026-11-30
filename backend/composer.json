@@ -36,6 +36,7 @@
     "require-dev": {
         "deptrac/deptrac": "^4.7.2",
         "friendsofphp/php-cs-fixer": "^3.95.32",
+        "league/commonmark": "^2.10",
         "phpstan/phpstan": "^2.3.6",
         "phpunit/phpunit": "^13.4.7",
         "symfony/browser-kit": "^8.1.11",
@@ -43,7 +44,9 @@
         "symfony/maker-bundle": "^1.68",
         "symfony/stopwatch": "^8.1",
         "symfony/var-dumper": "^8.1.10",
-        "symfony/web-profiler-bundle": "^8.1.11"
+        "symfony/web-profiler-bundle": "^8.1.11",
+        "twig/markdown-extra": "^3.31",
+        "twig/string-extra": "^3.24"
     },
     "config": {
         "allow-plugins": {
