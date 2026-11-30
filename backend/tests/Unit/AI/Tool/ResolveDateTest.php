@@ -27,14 +27,14 @@ class ResolveDateTest extends TestCase
     public static function provideUserDateInputs(): array
     {
         return [
-            'today' => ['today', '2026-11-25'],
-            'yesterday' => ['yesterday', '2026-11-24'],
-            'tomorrow' => ['tomorrow', '2026-11-26'],
-            '2 days ago' => ['2 days ago', '2026-11-23'],
-            'in 2 days' => ['in 2 days', '2026-11-27'],
-            'in 1 week' => ['in 1 week', '2026-12-02'],
-            'last monday' => ['last monday', '2026-11-23'],
-            '3 days ago' => ['3 days ago', '2026-11-22'],
+            'today' => ['today', '2026-11-25 (Wednesday)'],
+            'yesterday' => ['yesterday', '2026-11-24 (Tuesday)'],
+            'tomorrow' => ['tomorrow', '2026-11-26 (Thursday)'],
+            '2 days ago' => ['2 days ago', '2026-11-23 (Monday)'],
+            'in 2 days' => ['in 2 days', '2026-11-27 (Friday)'],
+            'in 1 week' => ['in 1 week', '2026-12-02 (Wednesday)'],
+            'last monday' => ['last monday', '2026-11-23 (Monday)'],
+            '3 days ago' => ['3 days ago', '2026-11-22 (Sunday)'],
         ];
     }
 }

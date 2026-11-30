@@ -25,6 +25,13 @@ use Symfony\Component\VarDumper\Cloner\Data;
  *     $workflow->subscribe(ObservabilityEvent::class, $collector);
  *
  * Or register as a PSR-14 listener in your Symfony services configuration.
+ * 
+ * @phpstan-type EventType array{
+ *  name: string,
+ *  class: string,
+ *  timestamp: float,
+ *  data: array<string, mixed>
+ * }
  */
 #[AutoconfigureTag('data_collector', [
     'id' => 'app.neuron_ai',
@@ -32,12 +39,11 @@ use Symfony\Component\VarDumper\Cloner\Data;
 ])]
 class DataCollector extends AbstractDataCollector implements LateDataCollectorInterface
 {
-    /** @var \ArrayObject<int, array{name: string, class: string, timestamp: float, data: array<string, mixed>}> */
-    private readonly \ArrayObject $events;
+    /** @var EventType[] $events */
+    private array $events =[];
 
     public function __construct(private NormalizerInterface $normalizer)
     {
-        $this->events = new \ArrayObject();
     }
 
     public function collect(Request $request, Response $response, ?\Throwable $exception = null): void
@@ -47,7 +53,7 @@ class DataCollector extends AbstractDataCollector implements LateDataCollectorIn
 
     public function lateCollect(): void
     {
-        $this->data = $this->events->getArrayCopy();
+        $this->data = $this->events;
     }
 
     public function collectEvent(object $event): void
@@ -64,10 +70,10 @@ class DataCollector extends AbstractDataCollector implements LateDataCollectorIn
         ];
     }
 
-    /** @return array{name: string, class: string, timestamp: float, data: array<string, mixed>}[] */
+    /** @return EventType[] */
     public function getEvents(): array
     {
-        /** @var array<int, array{name: string, class: string, timestamp: float, data: array<string, mixed>}> $events */
+        /** @var EventType[] $events */
         $events = $this->data;
 
         return $events;
@@ -94,7 +100,7 @@ class DataCollector extends AbstractDataCollector implements LateDataCollectorIn
 
     public function reset(): void
     {
-        $this->events->exchangeArray([]);
+        $this->events = [];
         $this->data = [];
     }
 }
