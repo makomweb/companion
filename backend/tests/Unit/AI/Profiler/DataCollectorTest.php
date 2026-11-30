@@ -8,6 +8,7 @@ use App\AI\Profiler\AgentRunStatus;
 use App\AI\Profiler\AgentRunSummary;
 use App\AI\Profiler\CompletedToolCall;
 use App\AI\Profiler\DataCollector;
+use App\AI\Profiler\EventStore;
 use App\AI\Profiler\ToolCallStatus;
 use NeuronAI\Observability\ObservabilityEvent;
 use PHPUnit\Framework\Attributes\Test;
@@ -15,7 +16,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
-use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\VarDumper\Cloner\Data;
 
 final class DataCollectorTest extends TestCase
@@ -23,11 +23,13 @@ final class DataCollectorTest extends TestCase
     #[Test]
     public function collects_late_events(): void
     {
-        $collector = new DataCollector(new Serializer([new ObjectNormalizer()]));
+        $eventStore = new EventStore(new ObjectNormalizer());
+        $collector = new DataCollector($eventStore);
         $collector->collect(new Request(), new Response());
-        $profileCollector = clone $collector;
 
-        $collector->collectEvent(new class extends ObservabilityEvent {});
+        $eventStore->add(new class extends ObservabilityEvent {});
+        $profileCollector = clone $collector;
+        $collector->lateCollect();
         $profileCollector->lateCollect();
 
         self::assertCount(1, $profileCollector->getEvents());
@@ -36,8 +38,9 @@ final class DataCollectorTest extends TestCase
     #[Test]
     public function reset_clears_events(): void
     {
-        $collector = new DataCollector(new Serializer([new ObjectNormalizer()]));
-        $collector->collectEvent(new class extends ObservabilityEvent {});
+        $eventStore = new EventStore(new ObjectNormalizer());
+        $collector = new DataCollector($eventStore);
+        $eventStore->add(new class extends ObservabilityEvent {});
         $collector->lateCollect();
 
         $collector->reset();
@@ -48,7 +51,8 @@ final class DataCollectorTest extends TestCase
     #[Test]
     public function converts_event_data_to_var_dumper_data(): void
     {
-        $collector = new DataCollector(new Serializer([new ObjectNormalizer()]));
+        $eventStore = new EventStore(new ObjectNormalizer());
+        $collector = new DataCollector($eventStore);
 
         self::assertInstanceOf(Data::class, $collector->varDump([
             'execution' => ['runId' => 'run-1'],

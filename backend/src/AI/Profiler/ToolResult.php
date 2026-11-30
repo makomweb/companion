@@ -53,7 +53,7 @@ final readonly class ToolResult
 
     public function text(): string
     {
-        return implode("\n", array_map(
+        return implode(\PHP_EOL, array_map(
             static fn (ToolResultBlock $block): string => $block->content,
             $this->blocks,
         ));

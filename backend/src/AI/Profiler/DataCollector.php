@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\AI\Profiler;
 
-use NeuronAI\Observability\ObservabilityEvent;
 use Symfony\Bundle\FrameworkBundle\DataCollector\AbstractDataCollector;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\DataCollector\LateDataCollectorInterface;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\VarDumper\Cloner\Data;
 
 /**
@@ -25,7 +23,7 @@ use Symfony\Component\VarDumper\Cloner\Data;
  *     $workflow->subscribe(ObservabilityEvent::class, $collector);
  *
  * Or register as a PSR-14 listener in your Symfony services configuration.
- * 
+ *
  * @phpstan-type EventType array{
  *  name: string,
  *  class: string,
@@ -39,35 +37,18 @@ use Symfony\Component\VarDumper\Cloner\Data;
 ])]
 class DataCollector extends AbstractDataCollector implements LateDataCollectorInterface
 {
-    /** @var EventType[] $events */
-    private array $events =[];
-
-    public function __construct(private NormalizerInterface $normalizer)
+    public function __construct(private EventStore $events)
     {
     }
 
     public function collect(Request $request, Response $response, ?\Throwable $exception = null): void
     {
-        // NOTE: We collect manually via collectEvent()
+        // NOTE: We already collected all events in the EventStore $events
     }
 
     public function lateCollect(): void
     {
-        $this->data = $this->events;
-    }
-
-    public function collectEvent(object $event): void
-    {
-        assert($event instanceof ObservabilityEvent);
-        $data = $this->normalizer->normalize($event);
-        assert(is_array($data));
-        /** @var array<string, mixed> $data */
-        $this->events[] = [
-            'name' => $event->name(),
-            'class' => $event::class,
-            'timestamp' => microtime(true),
-            'data' => $data,
-        ];
+        $this->data = $this->events->all();
     }
 
     /** @return EventType[] */
@@ -100,7 +81,7 @@ class DataCollector extends AbstractDataCollector implements LateDataCollectorIn
 
     public function reset(): void
     {
-        $this->events = [];
+        $this->events->reset();
         $this->data = [];
     }
 }

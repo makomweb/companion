@@ -22,8 +22,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
 final readonly class EventSubscriber
 {
     public function __construct(
-        private DataCollector $dataCollector,
         private Chat $chat,
+        private EventStore $eventStore,
     ) {
     }
 
@@ -32,7 +32,7 @@ final readonly class EventSubscriber
         if ($event->isMainRequest()) {
             $this->chat->subscribe(
                 ObservabilityEvent::class,
-                $this->dataCollector->collectEvent(...));
+                $this->eventStore->add(...));
         }
     }
 }
