@@ -28,8 +28,8 @@ final class DataCollectorTest extends TestCase
         $collector->collect(new Request(), new Response());
 
         $eventStore->add(new class extends ObservabilityEvent {});
-        $profileCollector = clone $collector;
         $collector->lateCollect();
+        $profileCollector = clone $collector;
         $profileCollector->lateCollect();
 
         self::assertCount(1, $profileCollector->getEvents());
