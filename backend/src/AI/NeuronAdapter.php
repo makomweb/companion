@@ -9,6 +9,7 @@ use NeuronAI\Providers\AIProviderInterface;
 use NeuronAI\Providers\Ollama\Ollama;
 use NeuronAI\Tools\ToolInterface;
 use NeuronAI\Tools\Toolkits\ToolkitInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 final class NeuronAdapter implements NeuronAdapterInterface
 {
@@ -18,6 +19,7 @@ final class NeuronAdapter implements NeuronAdapterInterface
     public function __construct(
         private readonly Config $config,
         private readonly MessageStoreInterface $messageStore,
+        #[AutowireIterator('app.neuron_tool')]
         private readonly iterable $tools,
     ) {
     }

@@ -11,7 +11,9 @@ use App\AI\Observable\Received;
 use App\AI\Observable\Started;
 use NeuronAI\Chat\Messages\Stream\Chunks\TextChunk;
 use NeuronAI\Chat\Messages\UserMessage;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
+#[Autoconfigure(public: true)]
 final readonly class ObservableChat
 {
     public function __construct(
