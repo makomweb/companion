@@ -105,6 +105,20 @@ export function ChatWidget() {
               if (line.startsWith('data: ')) {
                 try {
                   const data = JSON.parse(line.slice(6))
+                  if (data.type === 'error') {
+                    assistantContent = data.title
+                      ? `⚠️ ${data.title}\n${data.content}`
+                      : `❌ Fehler: ${data.content}`
+                    setMessages((prev) => {
+                      const updated = [...prev]
+                      const lastMsg = updated[updated.length - 1]
+                      if (lastMsg && lastMsg.id === assistantMessageId) {
+                        lastMsg.content = assistantContent
+                      }
+                      return updated
+                    })
+                    continue
+                  }
                   if (data.type === 'text' && data.content) {
                     assistantContent += data.content
                     setMessages((prev) => {

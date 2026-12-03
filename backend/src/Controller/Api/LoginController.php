@@ -26,7 +26,7 @@ class LoginController extends AbstractController
         /** @var array<string,mixed>|null $data */
         $data = json_decode($request->getContent(), true);
 
-        if (!\is_array($data)) {
+        if (!is_array($data)) {
             return $this->json([
                 'status' => 'error',
                 'message' => 'Invalid JSON',

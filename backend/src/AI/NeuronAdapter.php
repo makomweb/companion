@@ -40,7 +40,7 @@ final class NeuronAdapter implements NeuronAdapterInterface
      */
     public function getTools(): array
     {
-        return \is_array($this->tools)
+        return is_array($this->tools)
             ? $this->tools
             : iterator_to_array($this->tools);
     }

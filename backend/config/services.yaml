@@ -4,6 +4,9 @@ parameters:
     ai.provider_endpoint: '%env(string:AI_PROVIDER_ENDPOINT)%'
     ai.model: '%env(string:AI_MODEL)%'
     ai.message_store_directory: '%kernel.project_dir%/var/message_store'
+    rag.source_directory: '%env(string:RAG_SOURCE_DIRECTORY)%'
+    rag.store_directory: '%env(string:RAG_STORE_DIRECTORY)%'
+    rag.embedding_model: '%env(string:RAG_EMBEDDING_MODEL)%'
 
 services:
     _defaults:
@@ -24,6 +27,25 @@ services:
     NeuronAI\Chat\History\MessageStoreInterface:
         alias: 'NeuronAI\Chat\History\FileMessageStore'
 
+    NeuronAI\RAG\Embeddings\OllamaEmbeddingsProvider:
+        arguments:
+            $model: '%rag.embedding_model%'
+            $url: '%ai.provider_endpoint%'
+
+    NeuronAI\RAG\VectorStore\FileVectorStore:
+        arguments:
+            $directory: '%rag.store_directory%'
+            $name: 'cloud-solutions-architect'
+
+    App\AI\Rag\MarkdownIndexer:
+        arguments:
+            $storeDirectory: '%rag.store_directory%'
+            $embeddingModel: '%rag.embedding_model%'
+
+    App\AI\Rag\NotesRag:
+        arguments:
+            $sourceDirectory: '%rag.source_directory%'
+
     App\AI\Config:
         arguments:
             $providerEndpoint: '%ai.provider_endpoint%'
@@ -35,3 +57,20 @@ services:
 
     App\AI\ObservableChat:
         public: true
+
+    Twig\Extra\String\StringExtension:
+        tags:
+            - 'twig.extension'
+
+    Twig\Extra\Markdown\MarkdownExtension:
+        tags:
+            - 'twig.extension'
+
+    Twig\Extra\Markdown\MarkdownRuntime:
+        tags:
+            - 'twig.runtime'
+
+    Twig\Extra\Markdown\MarkdownInterface:
+        alias: 'Twig\Extra\Markdown\DefaultMarkdown'
+
+    Twig\Extra\Markdown\DefaultMarkdown:
