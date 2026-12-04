@@ -4,35 +4,37 @@ declare(strict_types=1);
 
 namespace App\AI\Profiler;
 
-use App\AI\Chat;
-use NeuronAI\Observability\ObservabilityEvent;
+use NeuronAI\Agent\AgentInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Subscribes the DataCollector to the Chat agent's event dispatcher.
+ * Subscribes the black box to all Neuron agents (Chat, RAG, etc.).
  *
- * This listener runs early on KernelEvents::REQUEST and subscribes the data
- * collector to capture all Neuron-AI ObservabilityEvents during request handling.
+ * This listener runs early on KernelEvents::REQUEST and subscribes the event store
+ * to capture all Neuron-AI ObservabilityEvents during request handling.
  *
- * The collector is then available in the Symfony Web Profiler panel.
+ * The black box can be used in the Symfony Web Profiler data collector.
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 1000)]
 final readonly class EventSubscriber
 {
+    /**
+     * @param iterable<AgentInterface> $agents
+     */
     public function __construct(
-        private DataCollector $dataCollector,
-        private Chat $chat,
+        #[AutowireIterator('app.neuron_agent')]
+        private iterable $agents,
+        private Blackbox $blackbox,
     ) {
     }
 
     public function __invoke(RequestEvent $event): void
     {
         if ($event->isMainRequest()) {
-            $this->chat->subscribe(
-                ObservabilityEvent::class,
-                $this->dataCollector->collectEvent(...));
+            $this->blackbox->connect($this->agents);
         }
     }
 }

@@ -24,18 +24,6 @@ services:
     NeuronAI\Chat\History\MessageStoreInterface:
         alias: 'NeuronAI\Chat\History\FileMessageStore'
 
-    App\AI\Config:
-        arguments:
-            $providerEndpoint: '%ai.provider_endpoint%'
-            $model: '%ai.model%'
-
-    App\AI\NeuronAdapter:
-        arguments:
-            $tools: !tagged_iterator 'app.neuron_tool'
-
-    App\AI\ObservableChat:
-        public: true
-
     Twig\Extra\String\StringExtension:
         tags:
             - 'twig.extension'

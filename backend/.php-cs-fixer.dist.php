@@ -15,7 +15,15 @@ return (new PhpCsFixer\Config())
         'phpdoc_to_comment' => false,
         'native_function_invocation' => [
             'include' => ['@compiler_optimized'],
-            'exclude' => ['assert', 'is_string', 'sprintf', 'is_array', 'is_int', 'count'],
+            'exclude' => [
+                'assert',
+                'is_string',
+                'sprintf',
+                'is_array',
+                'is_int',
+                'count',
+                'array_key_exists'
+            ],
         ],
     ])
     ->setFinder($finder)

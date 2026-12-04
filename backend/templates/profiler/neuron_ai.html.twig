@@ -1,4 +1,3 @@
-{# templates/profiler/neuron_ai.html.twig #}
 {% extends '@WebProfiler/Profiler/layout.html.twig' %}
 
 {% block toolbar %}
@@ -40,161 +39,87 @@
                 <div class="metric-group">
                     <div class="metric">
                         <span class="value">{{ collector.events|length }}</span>
-                        <span class="label">Captured events</span>
+                        <span class="label">Events</span>
                     </div>
                     <div class="metric">
-                        <span class="value">{{ summary.metrics.inferenceCallCount }}</span>
+                        <span class="value">{{ summary.inferenceCalls|length }}</span>
                         <span class="label">Inferences</span>
                     </div>
                     <div class="metric">
-                        <span class="value">{{ summary.metrics.toolCallCount }}</span>
+                        <span class="value">{{ summary.retrievalCalls|length }}</span>
+                        <span class="label">Retrievals</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.toolCalls|length }}</span>
                         <span class="label">Tool calls</span>
                     </div>
                     <div class="metric">
-                        <span class="value">{{ summary.metrics.durationMs|number_format(1) }} ms</span>
+                        <span class="value">{{ summary.usage.input_tokens|number_format }}</span>
+                        <span class="label">Input tokens</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.usage.output_tokens|number_format }}</span>
+                        <span class="label">Output tokens</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.durationMs|number_format(1) }} <small>ms</small></span>
                         <span class="label">Duration</span>
                     </div>
-                    <div class="metric">
-                        <span class="value">{{ (summary.metrics.promptTokens + summary.metrics.completionTokens)|number_format }}</span>
-                        <span class="label">Tokens</span>
-                    </div>
-                    <div class="metric">
-                        <span class="value">{{ summary.status.value }}</span>
-                        <span class="label">Status</span>
-                    </div>
                 </div>
             </div>
 
-            <style>
-                .neuron-summary-content {
-                    display: grid;
-                    grid-template-columns: max-content minmax(0, 1fr);
-                    column-gap: 6px;
-                    row-gap: 6px;
-                    line-height: 1.35;
-                }
-                .neuron-summary-label {
-                    color: var(--color-muted);
-                    text-align: right;
-                    white-space: nowrap;
-                }
-                .neuron-summary-value {
-                    min-width: 0;
-                }
-                .neuron-summary-label,
-                .neuron-summary-value {
-                    border-bottom: 1px solid var(--h2-border-color);
-                    padding-bottom: 6px;
-                }
-                .neuron-summary-content > :nth-last-child(-n + 2) {
-                    border-bottom: 0;
-                    padding-bottom: 0;
-                }
-                .neuron-summary-value.neuron-reasoning {
-                    font-family: var(--font-family-system);
-                    font-size: var(--font-size-body);
-                    line-height: 1.4;
-                }
-                .neuron-summary-value.neuron-reasoning p,
-                .neuron-summary-value.neuron-reasoning ul,
-                .neuron-summary-value.neuron-reasoning ol,
-                .neuron-summary-value.neuron-reasoning blockquote,
-                .neuron-summary-value.neuron-reasoning pre,
-                .neuron-summary-value.neuron-reasoning table {
-                    font-family: inherit;
-                    font-size: inherit;
-                    line-height: inherit;
-                    margin: 0 0 0.5em;
-                }
-                .neuron-summary-value.neuron-reasoning h1,
-                .neuron-summary-value.neuron-reasoning h2,
-                .neuron-summary-value.neuron-reasoning h3,
-                .neuron-summary-value.neuron-reasoning h4,
-                .neuron-summary-value.neuron-reasoning h5,
-                .neuron-summary-value.neuron-reasoning h6 {
-                    font-family: inherit;
-                    font-size: inherit;
-                    font-weight: 600;
-                    line-height: inherit;
-                    margin: 0 0 0.5em;
-                }
-                .neuron-summary-value.neuron-reasoning code,
-                .neuron-summary-value.neuron-reasoning pre code {
-                    font-family: var(--font-family-monospace);
-                    font-size: var(--font-size-monospace);
-                }
-            </style>
-            <div class="card">
-                <div class="neuron-summary-content">
-                    <span class="neuron-summary-label">Input</span>
-                    <div class="neuron-summary-value break-long-words" title="{{ summary.input|e }}">{{ summary.input|u.truncate(240, '…', false) }}</div>
-                {% if summary.output %}
-                    <span class="neuron-summary-label">Output</span>
-                    <div class="neuron-summary-value break-long-words" title="{{ summary.output|e }}">{{ summary.output|u.truncate(240, '…', false) }}</div>
-                {% endif %}
-                {% if summary.reasoning %}
-                    <span class="neuron-summary-label">Reasoning</span>
-                    <div class="neuron-summary-value neuron-reasoning">
-                        {% for item in summary.reasoning %}
-                            <div class="break-long-words" title="{{ item|e }}">{{ item|markdown_to_html }}</div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-                </div>
-            </div>
+            <h3>Conversation</h3>
+            <table>
+                <tbody>
+                    <tr>
+                        <td class="font-normal break-long-words" title="{{ summary.instructions|e }}">
+                            <strong>Instructions</strong> · {{ summary.instructions|u.truncate(120, '…', false) }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-normal break-long-words" title="{{ summary.input|e }}">
+                            <strong>Input</strong> · {{ summary.input|u.truncate(120, '…', false) }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-normal break-long-words" title="{{ summary.output|e }}">
+                            <strong>Output</strong> · {{ summary.output|u.truncate(120, '…', false) }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            {% if summary.reasoning %}
+                <h3>Reasoning</h3>
+                <div class="card card-block break-long-words">{{ summary.reasoning|markdown_to_html }}</div>
+            {% endif %}
 
             {% if summary.inferenceCalls %}
-                <h3>Inferences</h3>
-                <style>
-                    table.neuron-inferences td,
-                    table.neuron-inferences th {
-                        padding: 6px 10px;
-                        vertical-align: top;
-                    }
-                    table.neuron-inferences .inference-content {
-                        display: grid;
-                        grid-template-columns: 55px minmax(0, 1fr);
-                        column-gap: 6px;
-                        line-height: 1.35;
-                        margin: 0;
-                    }
-                    table.neuron-inferences .inference-label {
-                        color: var(--color-muted);
-                        text-align: right;
-                        white-space: nowrap;
-                    }
-                    table.neuron-inferences .inference-value {
-                        min-width: 0;
-                    }
-                </style>
-                <table class="logs neuron-inferences">
+                <table class="logs">
+                    <colgroup>
+                        <col width="1%">
+                        <col width="99%">
+                    </colgroup>
                     <thead>
                         <tr>
-                            <th style="width: 1%; white-space: nowrap;">Call</th>
-                            <th>Input / Output</th>
-                            <th class="text-right" style="width: 1%; white-space: nowrap;">Duration</th>
-                            <th class="text-right" style="width: 1%; white-space: nowrap;">Tokens</th>
+                            <th class="nowrap">#</th>
+                            <th>Inference</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for inference in summary.inferenceCalls %}
                             <tr>
-                                <td class="font-normal text-right" style="white-space: nowrap;">
-                                    <code>#{{ loop.index }}</code>
-                                </td>
-                                <td class="font-normal" style="min-width: 0;">
-                                    <div class="inference-content">
-                                        <span class="inference-label">Input</span>
-                                        <span class="inference-value break-long-words" title="{{ inference.input|e }}">{{ inference.input|u.truncate(80, '…', false) }}</span>
-                                        <span class="inference-label">Output</span>
-                                        <span class="inference-value break-long-words" title="{{ inference.output|e }}">{{ inference.output|u.truncate(80, '…', false) }}</span>
+                                <td class="font-normal text-muted text-right nowrap"><code>{{ loop.index }}</code></td>
+                                <td class="font-normal">
+                                    <div class="text-small text-muted">
+                                        {{ inference.getModel() }} · {{ inference.durationMs|number_format(1) }} ms
                                     </div>
-                                </td>
-                                <td class="text-right text-small text-muted" style="white-space: nowrap;">
-                                    {{ ((inference.stoppedAt - inference.startedAt) * 1000)|number_format(1) }} ms
-                                </td>
-                                <td class="text-right text-small text-muted" style="white-space: nowrap;">
-                                    {{ inference.usage.totalTokens|number_format }}
+                                    <div class="break-long-words" title="{{ inference.input|e }}">
+                                        <strong>Input</strong> · {{ inference.input|u.truncate(100, '…', false) }}
+                                    </div>
+                                    <div class="break-long-words" title="{{ inference.output|e }}">
+                                        <strong>Output</strong> · {{ inference.output|u.truncate(100, '…', false) }}
+                                    </div>
                                 </td>
                             </tr>
                         {% endfor %}
@@ -203,105 +128,75 @@
             {% endif %}
 
             {% if summary.toolCalls %}
-                <h3>Tool Calls</h3>
-                <style>
-                    table.neuron-tool-calls td,
-                    table.neuron-tool-calls th {
-                        padding: 6px 10px;
-                        vertical-align: top;
-                    }
-                    table.neuron-tool-calls .tool-content {
-                        display: grid;
-                        grid-template-columns: minmax(140px, 0.35fr) minmax(0, 1fr);
-                        column-gap: 12px;
-                        line-height: 1.35;
-                        min-width: 0;
-                    }
-                    table.neuron-tool-calls .tool-details {
-                        display: grid;
-                        grid-template-columns: minmax(0, 1fr);
-                        row-gap: 3px;
-                        line-height: 1.35;
-                        min-width: 0;
-                    }
-                    table.neuron-tool-calls .tool-description {
-                        color: var(--color-muted);
-                        line-height: 1.35;
-                    }
-                    table.neuron-tool-calls .tool-io {
-                        display: grid;
-                        grid-template-columns: 55px minmax(0, 1fr);
-                        column-gap: 6px;
-                        line-height: 1.35;
-                        min-width: 0;
-                    }
-                    table.neuron-tool-calls .tool-label {
-                        color: var(--color-muted);
-                        text-align: right;
-                        white-space: nowrap;
-                    }
-                    table.neuron-tool-calls .tool-value {
-                        min-width: 0;
-                    }
-                </style>
-                <table class="logs neuron-tool-calls">
+                <table class="logs">
+                    <colgroup>
+                        <col width="1%">
+                        <col width="99%">
+                    </colgroup>
                     <thead>
                         <tr>
-                            <th class="text-right" style="width: 1%; white-space: nowrap;">Call</th>
-                            <th>Tool / Description</th>
-                            <th style="width: 55%;">Input / Output</th>
-                            <th class="text-right" style="width: 1%; white-space: nowrap;">Duration</th>
-                            <th class="text-right" style="width: 1%; white-space: nowrap;">Status</th>
+                            <th class="nowrap">#</th>
+                            <th>Tool Call</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for tool in summary.toolCalls %}
                             <tr>
-                                <td class="font-normal text-right" style="white-space: nowrap;">
-                                    <code>#{{ loop.index }}</code>
-                                </td>
+                                <td class="font-normal text-muted text-right nowrap"><code>{{ loop.index }}</code></td>
                                 <td class="font-normal">
-                                    <div class="tool-details">
-                                        <code class="tool-value">{{ tool.name }}</code>
-                                        {% if tool.description %}
-                                            <span class="tool-description tool-value break-long-words" title="{{ tool.description|e }}">{{ tool.description|u.truncate(20, '…', false) }}</span>
-                                        {% endif %}
-                                    </div>
-                                </td>
-                                <td class="font-normal">
-                                    <div class="tool-io">
-                                        <span class="tool-label">Input</span>
-                                        <span class="tool-value break-long-words">
-                                            {% set inputs = tool.inputs|default({}) %}
-                                            {% if inputs %}
-                                                {% for key, value in inputs %}
-                                                    <span title="{{ value|e }}">{{ key }}: {{ value|u.truncate(80, '…', false) }}</span>{% if not loop.last %}<br>{% endif %}
-                                                {% endfor %}
-                                            {% else %}
-                                                <span class="text-muted">—</span>
-                                            {% endif %}
-                                        </span>
-                                        <span class="tool-label">Output</span>
-                                        <span class="tool-value break-long-words">
-                                            {% if tool.result.text %}
-                                                <span title="{{ tool.result.text|e }}">{{ tool.result.text|u.truncate(120, '…', false) }}</span>
-                                            {% else %}
-                                                <span class="text-muted">—</span>
-                                            {% endif %}
-                                        </span>
-                                    </div>
-                                </td>
-                                <td class="text-right text-small text-muted" style="white-space: nowrap;">
-                                    {% if tool.completedAt is defined %}
-                                        {{ tool.durationMs|number_format(1) }} ms
-                                    {% else %}
-                                        —
-                                    {% endif %}
-                                </td>
-                                <td class="text-right" style="white-space: nowrap;">
-                                    <span class="label {{ tool.status.value == 'success' ? 'status-success' : (tool.status.value == 'failed' ? 'status-error' : '') }}">
-                                        {{ tool.status.value }}
+                                    <code>{{ tool.name }}</code>
+                                    <span class="text-small text-muted">
+                                        · {{ tool.durationMs is defined ? (tool.durationMs|number_format(1) ~ ' ms') : '—' }}
                                     </span>
+                                    {% if tool.description %}
+                                        <br><span class="text-muted text-small break-long-words">{{ tool.description|u.truncate(120, '…', false) }}</span>
+                                    {% endif %}
+                                    <div class="break-long-words" title="{{ tool.input|e }}">
+                                        <strong>Input</strong> · {{ (tool.input ?: '—')|u.truncate(120, '…', false) }}
+                                    </div>
+                                    <div class="break-long-words" title="{{ tool.output|e }}">
+                                        <strong>Output</strong> · {{ (tool.output ?: '—')|u.truncate(120, '…', false) }}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if summary.retrievalCalls %}
+                <table class="logs">
+                    <colgroup>
+                        <col width="1%">
+                        <col width="99%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="nowrap">#</th>
+                            <th>Retrieval</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for retrieval in summary.retrievalCalls %}
+                            {% set retrievalId = 'neuron-retrieval-' ~ loop.index0 %}
+                            <tr>
+                                <td class="font-normal text-muted text-right nowrap"><code>{{ loop.index }}</code></td>
+                                <td class="font-normal">
+                                    <div class="text-small text-muted">
+                                        {{ retrieval.durationMs|number_format(1) }} ms
+                                    </div>
+                                    <div class="break-long-words" title="{{ retrieval.question|e }}">
+                                        <strong>Question</strong> · {{ retrieval.question|u.truncate(180, '…', false) }}
+                                    </div>
+                                    <div class="break-long-words" title="retrieval_documents_count">
+                                        <strong>Documents</strong> · {{ retrieval.documents|length }} document{{ retrieval.documents|length == 1 ? '' : 's' }}
+                                    </div>
+                                    <button type="button" class="btn btn-link text-small sf-toggle" data-toggle-selector="#{{ retrievalId }}" data-toggle-alt-content="Hide">
+                                        Show
+                                    </button>
+                                    <div id="{{ retrievalId }}" class="font-normal sf-toggle-content sf-toggle-hidden">
+                                        {{ profiler_dump(collector.varDump(retrieval.documents), maxDepth: 4) }}
+                                    </div>
                                 </td>
                             </tr>
                         {% endfor %}
@@ -310,54 +205,35 @@
             {% endif %}
         {% endif %}
 
-        <h3>Event Stream</h3>
-        <style>
-            table.neuron-events tbody.neuron-event-details.sf-toggle-content.sf-toggle-visible {
-                display: table-row-group;
-            }
-        </style>
-        <table class="logs neuron-events">
-            <thead class="visually-hidden">
+        <table class="logs">
+            <colgroup>
+                <col width="1%">
+                <col width="99%">
+            </colgroup>
+            <thead>
                 <tr>
+                    <th class="nowrap">#</th>
                     <th>Event</th>
-                    <th>Class</th>
-                    <th>Details</th>
                 </tr>
             </thead>
+            <tbody>
             {% for event in collector.events %}
-                    {% set detailsId = 'neuron-event-' ~ loop.index0 %}
-                    <tbody>
-                        <tr>
-                            <td class="font-normal" style="width: 1%; white-space: nowrap;">
-                                <code>{{ event.name }}</code>
-                            </td>
-                            <td class="font-normal text-muted text-small">
-                                {{ event.class }}
-                            </td>
-                            <td class="text-right" style="width: 1%; white-space: nowrap;">
-                                <button
-                                    type="button"
-                                    class="btn btn-link text-small sf-toggle"
-                                    data-toggle-selector="#{{ detailsId }}"
-                                    data-toggle-alt-content="Hide details"
-                                >
-                                    Show details
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
-                    <tbody id="{{ detailsId }}" class="neuron-event-details sf-toggle-content sf-toggle-hidden">
-                        <tr>
-                            <td colspan="3" class="font-normal">
-                                <div class="log-metadata">
-                                    <div class="context">
-                                        {{ profiler_dump(collector.varDump(event.data)) }}
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
+                {% set detailsId = 'neuron-event-' ~ loop.index0 %}
+                <tr>
+                    <td class="font-normal text-muted text-right nowrap"><code>{{ loop.index }}</code></td>
+                    <td class="font-normal">
+                        <code>{{ event.name }}</code>
+                        <span class="text-muted text-small"> · {{ event.class|u.truncate(80, '…', false) }}</span>
+                        <button type="button" class="btn btn-link text-small sf-toggle" data-toggle-selector="#{{ detailsId }}" data-toggle-alt-content="Hide">
+                            Show
+                        </button>
+                        <div id="{{ detailsId }}" class="font-normal sf-toggle-content sf-toggle-hidden">
+                            {{ profiler_dump(collector.varDump(event.data), maxDepth: 3) }}
+                        </div>
+                    </td>
+                </tr>
             {% endfor %}
+            </tbody>
         </table>
     {% endif %}
 {% endblock %}
