@@ -22,6 +22,7 @@ RUN install-php-extensions \
     dom \
     intl \
     mysqli \
+    pdo_sqlite \
     pdo_mysql \
     xdebug
 
