@@ -117,7 +117,7 @@ final readonly class Summary
                         $node = $e->getValue('node');
                         assert(is_string($node) && !empty($node));
 
-                        return \in_array($node, [AgentStartNode::class, PreProcessNode::class], strict: true);
+                        return in_array($node, [AgentStartNode::class, PreProcessNode::class], strict: true);
                     }
                 }
 

@@ -73,6 +73,6 @@ class ChatCommand extends Command
     {
         $exit_commands = ['exit', 'quit', 'q', 'bye'];
 
-        return \in_array(strtolower(trim($input)), $exit_commands, true);
+        return in_array(strtolower(trim($input)), $exit_commands, strict: true);
     }
 }

@@ -55,7 +55,7 @@ final class ResolveDate extends Tool
     {
         $dateString = trim(mb_strtolower($input, 'UTF-8'));
 
-        if (\in_array($dateString, ['today', 'yesterday', 'tomorrow'], true)) {
+        if (in_array($dateString, ['today', 'yesterday', 'tomorrow'], strict: true)) {
             return $dateString;
         }
         if (preg_match('/^(\d+)\s+days?\s+ago$/', $dateString, $matches)) {
