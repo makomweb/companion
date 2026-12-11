@@ -109,7 +109,7 @@ final readonly class ToolCall
         assert(is_array($result));
 
         /** @var string[] $blocks */
-        $blocks = array_reduce($result, self::reduceResult(...), []);
+        $blocks = self::extractTextBlocks($result);
 
         return implode(\PHP_EOL, $blocks);
     }
@@ -139,27 +139,32 @@ final readonly class ToolCall
     }
 
     /**
-     * @param string[] $blocks
-     *
      * @return string[]
      */
-    private static function reduceResult(array $blocks, mixed $block): array
+    private static function extractTextBlocks(mixed $value): array
     {
-        if (is_array($block)) {
-            assert(array_key_exists('type', $block), 'Unknown block type!');
-            $type = $block['type'];
-            assert('text' === $type, 'Only text blocks are supported at the moment!');
-            assert(array_key_exists('content', $block));
-            $content = $block['content'];
-            assert(is_string($content) && !empty($content), 'Content should be a valid string!');
-
-            return [...$blocks, $content];
+        if (is_string($value)) {
+            return [$value];
         }
 
-        if (is_string($block)) {
-            return [...$blocks, $block];
+        if (!is_array($value)) {
+            return [];
         }
 
-        return $blocks;
+        if (
+            array_key_exists('type', $value)
+            && 'text' === $value['type']
+            && array_key_exists('content', $value)
+            && is_string($value['content'])
+        ) {
+            return [$value['content']];
+        }
+
+        $blocks = array_map(
+            self::extractTextBlocks(...),
+            $value,
+        );
+
+        return array_merge(...array_values($blocks));
     }
 }

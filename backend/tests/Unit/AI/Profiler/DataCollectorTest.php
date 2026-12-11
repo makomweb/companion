@@ -165,6 +165,36 @@ final class DataCollectorTest extends TestCase
     }
 
     #[Test]
+    public function tool_output_accepts_a_nested_text_block_list(): void
+    {
+        $result = [[[
+            'type' => 'text',
+            'content' => 'Converting "vorgestern" has failed.',
+            'meta' => [],
+        ]]];
+        $blackbox = new Blackbox(new ObjectNormalizer(), [
+            new Event('tool-calling', 'start', 100.0, [
+                'tool' => [
+                    'callId' => 'resolve-date-1',
+                    'name' => 'resolve_date',
+                    'description' => 'Resolve a natural-language date',
+                    'inputs' => ['date' => 'vorgestern'],
+                ],
+            ]),
+            new Event('tool-called', 'stop', 100.5, [
+                'tool' => [
+                    'callId' => 'resolve-date-1',
+                    'result' => $result,
+                ],
+            ]),
+        ]);
+
+        $tool = Summary::create($blackbox)->getToolCalls()[0];
+
+        self::assertSame('Converting "vorgestern" has failed.', $tool->getOutput());
+    }
+
+    #[Test]
     public function summary_reads_usage_from_final_workflow_node(): void
     {
         $blackbox = new Blackbox(new ObjectNormalizer(), [
