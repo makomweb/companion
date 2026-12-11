@@ -10,3 +10,5 @@
 .env.local
 backend/.env.local
 frontend/.env.local
+
+_rag-sources

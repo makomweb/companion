@@ -102,27 +102,14 @@ final readonly class ToolCall
         assert(is_array($tool) && array_key_exists('result', $tool));
 
         $result = $tool['result'];
+        if (is_string($result)) {
+            return $result;
+        }
+
         assert(is_array($result));
 
         /** @var string[] $blocks */
-        $blocks = array_reduce(
-            $result,
-            static function (array $blocks, mixed $block): array {
-                if (!is_array($block)) {
-                    return $blocks;
-                }
-
-                assert(array_key_exists('type', $block));
-                $type = $block['type'];
-                assert('text' === $type, 'Only text blocks are supported at the moment!');
-
-                $content = $block['content'];
-                assert(is_string($content) && !empty($content), 'Content should be a valid string!');
-
-                return [...$blocks, $content];
-            },
-            [],
-        );
+        $blocks = array_reduce($result, self::reduceResult(...), []);
 
         return implode(\PHP_EOL, $blocks);
     }
@@ -149,5 +136,30 @@ final readonly class ToolCall
         assert($this->finished instanceof Event);
 
         return ($this->finished->timestamp - $this->start->timestamp) * 1000;
+    }
+
+    /**
+     * @param string[] $blocks
+     *
+     * @return string[]
+     */
+    private static function reduceResult(array $blocks, mixed $block): array
+    {
+        if (is_array($block)) {
+            assert(array_key_exists('type', $block), 'Unknown block type!');
+            $type = $block['type'];
+            assert('text' === $type, 'Only text blocks are supported at the moment!');
+            assert(array_key_exists('content', $block));
+            $content = $block['content'];
+            assert(is_string($content) && !empty($content), 'Content should be a valid string!');
+
+            return [...$blocks, $content];
+        }
+
+        if (is_string($block)) {
+            return [...$blocks, $block];
+        }
+
+        return $blocks;
     }
 }

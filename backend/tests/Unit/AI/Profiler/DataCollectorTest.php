@@ -140,6 +140,31 @@ final class DataCollectorTest extends TestCase
     }
 
     #[Test]
+    public function tool_output_accepts_a_plain_string(): void
+    {
+        $blackbox = new Blackbox(new ObjectNormalizer(), [
+            new Event('tool-calling', 'start', 100.0, [
+                'tool' => [
+                    'callId' => 'search-1',
+                    'name' => 'search_sources',
+                    'description' => 'Search',
+                    'inputs' => ['query' => 'VPC'],
+                ],
+            ]),
+            new Event('tool-called', 'stop', 100.5, [
+                'tool' => [
+                    'callId' => 'search-1',
+                    'result' => 'AWS VPC result',
+                ],
+            ]),
+        ]);
+
+        $tool = Summary::create($blackbox)->getToolCalls()[0];
+
+        self::assertSame('AWS VPC result', $tool->getOutput());
+    }
+
+    #[Test]
     public function summary_reads_usage_from_final_workflow_node(): void
     {
         $blackbox = new Blackbox(new ObjectNormalizer(), [
