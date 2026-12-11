@@ -17,6 +17,8 @@
         "symfony/ai-agent": "*",
         "symfony/ai-bundle": "*",
         "symfony/ai-ollama-platform": "*",
+        "symfony/ai-sqlite-store": "*",
+        "symfony/ai-store": "*",
         "symfony/cache": "8.1.*",
         "symfony/console": "^8.1.11",
         "symfony/dotenv": "^8.1.6",

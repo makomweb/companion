@@ -19,6 +19,21 @@ services:
         arguments:
             $directory: '%ai.chat_history_path%'
 
+    app.ai.rag.markdown_loader:
+        class: Symfony\AI\Store\Document\Loader\MarkdownLoader
+
+    app.ai.rag.directory_loader:
+        class: Symfony\AI\Store\Document\Loader\DirectoryLoader
+        arguments:
+            $loaders:
+                md: '@app.ai.rag.markdown_loader'
+
+    app.ai.rag.text_splitter:
+        class: Symfony\AI\Store\Document\Transformer\TextSplitTransformer
+        arguments:
+            $chunkSize: 1200
+            $overlap: 120
+
     Symfony\AI\Agent\AgentInterface:
         alias: 'ai.agent.default'
 

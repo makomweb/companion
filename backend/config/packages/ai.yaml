@@ -13,3 +13,26 @@ ai:
 
     # see https://symfony.com/doc/current/ai/components/store.html
     store:
+        sqlite:
+            rag:
+                dsn: 'sqlite:%env(RAG_STORE_DIRECTORY)%/rag.sqlite'
+                table_name: 'rag_documents'
+
+    vectorizer:
+        rag:
+            platform: 'ai.platform.ollama'
+            model: '%env(string:RAG_EMBEDDING_MODEL)%'
+
+    indexer:
+        rag:
+            loader: 'app.ai.rag.directory_loader'
+            source: '%env(string:RAG_SOURCE_DIRECTORY)%'
+            transformers:
+                - 'app.ai.rag.text_splitter'
+            vectorizer: 'ai.vectorizer.rag'
+            store: 'ai.store.sqlite.rag'
+
+    retriever:
+        rag:
+            vectorizer: 'ai.vectorizer.rag'
+            store: 'ai.store.sqlite.rag'
