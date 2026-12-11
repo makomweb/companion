@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\Assert\Assert;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class Config implements \Stringable
 {
@@ -13,7 +14,9 @@ final class Config implements \Stringable
      * @param non-empty-string $model
      */
     public function __construct(
+        #[Autowire(param: 'ai.provider_endpoint')]
         private readonly string $providerEndpoint,
+        #[Autowire(param: 'ai.model')]
         public readonly string $model,
     ) {
         Assert::that(

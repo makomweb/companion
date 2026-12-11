@@ -1,4 +1,4 @@
-.PHONY: help boot build up down shell logs open hint composer-install maintain composer-require npm-install npm-require db create-database create-schema cache-clear qa sa cs test frontend-test arch restart reset
+.PHONY: help boot build up down shell logs open hint composer-install maintain composer-require npm-install npm-require db create-database create-schema cache-clear qa sa cs test frontend-test frontend-build arch restart reset
 
 help:
 	@echo ""
@@ -42,6 +42,7 @@ help:
 	@echo "  cs                    🎨 Fix code style (Symfony rules)"
 	@echo "  test                  ✓  Run PHPUnit tests"
 	@echo "  frontend-test         ✓  Run frontend tests (Vitest)"
+	@echo "  frontend-build        🏗️  Build the frontend (Vite)"
 	@echo "  arch                  📐 Run architecture tests (Deptrac)"
 	@echo ""
 
@@ -159,6 +160,10 @@ test:
 frontend-test:
 	@echo "Run frontend tests..."
 	docker compose run --rm frontend npm test
+
+frontend-build:
+	@echo "Build frontend..."
+	docker compose exec -T frontend npm run build
 
 arch:
 	@echo "Run architecture tests..."

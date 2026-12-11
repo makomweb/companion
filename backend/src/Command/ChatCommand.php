@@ -21,8 +21,9 @@ use Symfony\Component\Uid\Uuid;
 )]
 class ChatCommand extends Command
 {
-    public function __construct(private readonly ObservableChat $chat)
-    {
+    public function __construct(
+        private readonly ObservableChat $chat,
+    ) {
         parent::__construct();
 
         $this->chat->setThreadId(self::createChatId());

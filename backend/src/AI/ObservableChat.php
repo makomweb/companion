@@ -9,15 +9,20 @@ use App\AI\Observable\Dispatcher;
 use App\AI\Observable\Finished;
 use App\AI\Observable\Received;
 use App\AI\Observable\Started;
+use App\AI\Profiler\Blackbox;
 use NeuronAI\Chat\Messages\Stream\Chunks\TextChunk;
 use NeuronAI\Chat\Messages\UserMessage;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
+#[Autoconfigure(public: true)]
 final readonly class ObservableChat
 {
     public function __construct(
         private Chat $chat,
         private Dispatcher $dispatcher,
+        Blackbox $blackbox,
     ) {
+        $blackbox->connect([$chat]);
     }
 
     /**

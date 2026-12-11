@@ -21,6 +21,8 @@ deptrac:
           value: .*Psr\\.*
         - type: classLike
           value: .*Symfony\\.*
+        - type: classLike
+          value: .*Twig\\.*
     - name: Supporting
       collectors:
         - type: classLike
@@ -33,6 +35,8 @@ deptrac:
           value: .*App\\Controller\\.*
         - type: classLike
           value: .*App\\Entity\\.*
+        - type: classLike
+          value: .*App\\Profiler\\.*
         - type: classLike
           value: .*App\\Repository\\.*
         - type: classLike
