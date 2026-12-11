@@ -87,6 +87,7 @@ services:
     image: b4bz/homer:latest
     volumes:
       - ./dashboard/config.yml:/www/assets/config.yml
+      - ./backend/coverage:/www/public/coverage
     ports:
       - "8001:8080"    
     user: "1000:1001"
