@@ -7,6 +7,10 @@ namespace App\AI;
 use NeuronAI\Chat\History\MessageStoreInterface;
 use NeuronAI\Providers\AIProviderInterface;
 use NeuronAI\Providers\Ollama\Ollama;
+use NeuronAI\RAG\Embeddings\EmbeddingsProviderInterface;
+use NeuronAI\RAG\Embeddings\OllamaEmbeddingsProvider;
+use NeuronAI\RAG\VectorStore\FileVectorStore;
+use NeuronAI\RAG\VectorStore\VectorStoreInterface;
 use NeuronAI\Tools\ToolInterface;
 use NeuronAI\Tools\Toolkits\ToolkitInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -19,6 +23,8 @@ final class NeuronAdapter implements NeuronAdapterInterface
     public function __construct(
         private readonly Config $config,
         private readonly MessageStoreInterface $messageStore,
+        private readonly OllamaEmbeddingsProvider $embeddings,
+        private readonly FileVectorStore $vectorStore,
         #[AutowireIterator('app.neuron_tool')]
         private readonly iterable $tools,
     ) {
@@ -35,6 +41,16 @@ final class NeuronAdapter implements NeuronAdapterInterface
     public function getMessageStore(): MessageStoreInterface
     {
         return $this->messageStore;
+    }
+
+    public function getEmbeddingsProvider(): EmbeddingsProviderInterface
+    {
+        return $this->embeddings;
+    }
+
+    public function getVectorStore(): VectorStoreInterface
+    {
+        return $this->vectorStore;
     }
 
     /**

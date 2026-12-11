@@ -4,19 +4,15 @@ declare(strict_types=1);
 
 namespace App\AI\Rag;
 
-use App\AI\Config;
 use App\AI\NeuronAdapterInterface;
 use App\AI\Profiler\Blackbox;
 use NeuronAI\Chat\History\MessageStoreInterface;
 use NeuronAI\Providers\AIProviderInterface;
-use NeuronAI\Providers\Ollama\Ollama;
 use NeuronAI\RAG\Embeddings\EmbeddingsProviderInterface;
-use NeuronAI\RAG\Embeddings\OllamaEmbeddingsProvider;
 use NeuronAI\RAG\Nodes\PostProcessNode;
 use NeuronAI\RAG\Nodes\PreProcessNode;
 use NeuronAI\RAG\Nodes\RetrievalNode;
 use NeuronAI\RAG\RAG;
-use NeuronAI\RAG\VectorStore\FileVectorStore;
 use NeuronAI\RAG\VectorStore\VectorStoreInterface;
 use NeuronAI\Tools\ToolInterface;
 use NeuronAI\Tools\Toolkits\ToolkitInterface;
@@ -26,47 +22,37 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 #[AutoconfigureTag('app.neuron_agent')]
 final class NotesRag extends RAG
 {
-    private readonly MessageStoreInterface $chatMessageStore;
-
     public function __construct(
         private readonly NeuronAdapterInterface $adapter,
-        private readonly OllamaEmbeddingsProvider $embeddings,
-        private readonly FileVectorStore $vectorStore,
-        MessageStoreInterface $messageStore,
         private readonly string $sourceDirectory,
-        private readonly Config $config,
         Blackbox $blackbox,
     ) {
         parent::__construct();
-        $this->chatMessageStore = $messageStore;
         $blackbox->connect([$this]);
     }
 
     #[\Override]
     protected function provider(): AIProviderInterface
     {
-        return new Ollama(
-            url: $this->config->apiEndpoint,
-            model: $this->config->model,
-        );
+        return $this->adapter->createAIProvider();
     }
 
     #[\Override]
     protected function messageStore(): MessageStoreInterface
     {
-        return $this->chatMessageStore;
+        return $this->adapter->getMessageStore();
     }
 
     #[\Override]
     protected function vectorStore(): VectorStoreInterface
     {
-        return $this->vectorStore;
+        return $this->adapter->getVectorStore();
     }
 
     #[\Override]
     protected function embeddings(): EmbeddingsProviderInterface
     {
-        return $this->embeddings;
+        return $this->adapter->getEmbeddingsProvider();
     }
 
     #[\Override]
