@@ -155,7 +155,7 @@ cs:
 
 test:
 	@echo "Run tests..."
-	docker compose exec -it backend bin/phpunit --coverage-clover=coverage/clover.xml --coverage-filter=src
+	docker compose exec -it backend bin/phpunit --coverage-clover=coverage/clover.xml --coverage-filter=src   --coverage-html=coverage
 
 frontend-test:
 	@echo "Run frontend tests..."
