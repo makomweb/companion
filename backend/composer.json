@@ -11,37 +11,42 @@
         "doctrine/doctrine-migrations-bundle": "^4.0.1",
         "doctrine/orm": "^3.8.0",
         "nelmio/cors-bundle": "^2.6",
+        "neuron-core/neuron-ai": "^4.1",
         "phpdocumentor/reflection-docblock": "^6.0.3",
         "phpstan/phpdoc-parser": "^2.4.1",
         "predis/predis": "^3.7",
-        "symfony/cache": "8.1.*",
-        "symfony/console": "^8.1.11",
-        "symfony/dotenv": "^8.1.6",
+        "symfony/cache": "^8.2",
+        "symfony/console": "^8.2",
+        "symfony/dotenv": "^8.2",
         "symfony/flex": "^2.12",
-        "symfony/framework-bundle": "^8.1.11",
-        "symfony/http-client": "^8.1.11",
+        "symfony/framework-bundle": "^8.2",
+        "symfony/http-client": "^8.2",
         "symfony/monolog-bundle": "^4.1.0",
-        "symfony/property-access": "^8.1.11",
-        "symfony/property-info": "^8.1.11",
-        "symfony/rate-limiter": "^8.1.11",
-        "symfony/runtime": "^8.1.11",
-        "symfony/security-bundle": "^8.1.11",
-        "symfony/serializer": "^8.1.11",
-        "symfony/translation": "^8.1.11",
-        "symfony/twig-bundle": "^8.1.9",
-        "symfony/yaml": "^8.1.11"
+        "symfony/property-access": "^8.2",
+        "symfony/property-info": "^8.2",
+        "symfony/rate-limiter": "^8.2",
+        "symfony/runtime": "^8.2",
+        "symfony/security-bundle": "^8.2",
+        "symfony/serializer": "^8.2",
+        "symfony/translation": "^8.2",
+        "symfony/twig-bundle": "^8.2",
+        "symfony/uid": "^8.2",
+        "symfony/yaml": "^8.2"
     },
     "require-dev": {
         "deptrac/deptrac": "^4.7.2",
         "friendsofphp/php-cs-fixer": "^3.95.32",
+        "league/commonmark": "^2.10",
         "phpstan/phpstan": "^2.3.6",
         "phpunit/phpunit": "^13.4.7",
-        "symfony/browser-kit": "^8.1.11",
+        "symfony/browser-kit": "^8.2",
         "symfony/debug-bundle": "^8.1",
         "symfony/maker-bundle": "^1.68",
         "symfony/stopwatch": "^8.1",
         "symfony/var-dumper": "^8.1.10",
-        "symfony/web-profiler-bundle": "^8.1.11"
+        "symfony/web-profiler-bundle": "^8.2",
+        "twig/markdown-extra": "^3.31",
+        "twig/string-extra": "^3.24"
     },
     "config": {
         "allow-plugins": {
@@ -64,7 +69,7 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
-            "require": "8.1.*"
+            "require": "^8.2"
         }
     },
     "scripts": {
