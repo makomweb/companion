@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Send, Loader } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
 
 interface Message {
   id: string
@@ -94,9 +95,13 @@ export function ChatWidget() {
         ])
 
         try {
-          while (true) {
+          let reading = true
+          while (reading) {
             const { done, value } = await reader.read()
-            if (done) break
+            if (done) {
+              reading = false
+              continue
+            }
 
             const chunk = decoder.decode(value, { stream: true })
             const lines = chunk.split('\n')
@@ -105,6 +110,20 @@ export function ChatWidget() {
               if (line.startsWith('data: ')) {
                 try {
                   const data = JSON.parse(line.slice(6))
+                  if (data.type === 'error') {
+                    assistantContent = data.title
+                      ? `⚠️ ${data.title}\n${data.content}`
+                      : `❌ Fehler: ${data.content}`
+                    setMessages((prev) => {
+                      const updated = [...prev]
+                      const lastMsg = updated[updated.length - 1]
+                      if (lastMsg && lastMsg.id === assistantMessageId) {
+                        lastMsg.content = assistantContent
+                      }
+                      return updated
+                    })
+                    continue
+                  }
                   if (data.type === 'text' && data.content) {
                     assistantContent += data.content
                     setMessages((prev) => {
@@ -159,7 +178,34 @@ export function ChatWidget() {
                     : 'bg-slate-100 text-slate-900 border border-slate-200 rounded-bl-none'
                 }`}
               >
-                {message.content}
+                {message.type === 'assistant' ? (
+                  <ReactMarkdown
+                    components={{
+                      a: ({ children }) => <span>{children}</span>,
+                      img: () => null,
+                      h1: ({ children }) => <h1 className="text-lg font-bold mb-2">{children}</h1>,
+                      h2: ({ children }) => <h2 className="text-base font-bold mb-2">{children}</h2>,
+                      h3: ({ children }) => <h3 className="text-sm font-bold mb-1">{children}</h3>,
+                      p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                      ul: ({ children }) => <ul className="list-disc pl-5 mb-2">{children}</ul>,
+                      ol: ({ children }) => <ol className="list-decimal pl-5 mb-2">{children}</ol>,
+                      li: ({ children }) => <li className="mb-1">{children}</li>,
+                      blockquote: ({ children }) => (
+                        <blockquote className="border-l-2 border-slate-300 pl-3 italic">{children}</blockquote>
+                      ),
+                      code: ({ children, className }) =>
+                        className ? (
+                          <code className="block whitespace-pre-wrap rounded bg-slate-200 p-2 text-xs overflow-x-auto">{children}</code>
+                        ) : (
+                          <code className="rounded bg-slate-200 px-1 py-0.5 text-xs">{children}</code>
+                        ),
+                    }}
+                  >
+                    {message.content}
+                  </ReactMarkdown>
+                ) : (
+                  message.content
+                )}
               </div>
             </div>
           ))
