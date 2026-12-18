@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\AI\Rag\NotesRag;
+use NeuronAI\Agent\Interrupt\Action;
+use NeuronAI\Agent\Interrupt\ApprovalRequest;
 use NeuronAI\Chat\Messages\Stream\Chunks\TextChunk;
 use NeuronAI\Chat\Messages\UserMessage;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,10 +45,30 @@ final class ChatResponse extends StreamedResponse
             set_time_limit(0);
 
             try {
-                foreach ($chat->stream(new UserMessage($message)) as $chunk) {
-                    if ($chunk instanceof TextChunk) {
-                        self::sendChunk($chunk->content);
+                $approvalHandler = new StreamingApprovalHandler();
+                $events = $chat->stream(new UserMessage($message));
+
+                while (true) {
+                    foreach ($events as $chunk) {
+                        if ($chunk instanceof TextChunk) {
+                            self::sendChunk($chunk->content);
+                        }
                     }
+
+                    $state = $events->getReturn();
+                    if (!$state->isInterrupted()) {
+                        break;
+                    }
+
+                    $request = $state->getInterruptRequest();
+                    assert($request instanceof ApprovalRequest);
+
+                    $decisions = $approvalHandler($request);
+                    if (empty($decisions)) {
+                        break;
+                    }
+
+                    $events = $chat->submitApprovalDecisions($decisions)->events();
                 }
 
                 self::sendDone();
@@ -56,11 +78,35 @@ final class ChatResponse extends StreamedResponse
         };
     }
 
-    private static function sendChunk(string $chunk): void
+    public static function sendChunk(string $chunk): void
     {
         echo 'data: '.json_encode([
             'type' => 'text',
             'content' => $chunk,
+        ], \JSON_THROW_ON_ERROR)."\n\n";
+        flush();
+    }
+
+    /**
+     * @param Action[] $actions
+     */
+    public static function sendApprovalRequest(string $requestId, string $message, array $actions): void
+    {
+        $actionData = array_map(
+            static fn (Action $action): array => [
+                'id' => $action->id,
+                'name' => $action->name,
+                'description' => $action->description,
+                'reason' => $action->reason,
+            ],
+            $actions,
+        );
+
+        echo 'data: '.json_encode([
+            'type' => 'approval',
+            'request_id' => $requestId,
+            'message' => $message,
+            'actions' => $actionData,
         ], \JSON_THROW_ON_ERROR)."\n\n";
         flush();
     }
@@ -108,4 +154,66 @@ final class ChatResponse extends StreamedResponse
             'X-Accel-Buffering' => 'no',
         ];
     }
+}
+
+/**
+ * Streams approval requests and polls for decisions via shared memory.
+ * Browser sends decisions to ApprovalController, which stores in a global registry.
+ */
+final class StreamingApprovalHandler
+{
+    /**
+     * @return array<string, 'approve'|'reject'>
+     */
+    public function __invoke(ApprovalRequest $request): array
+    {
+        $requestId = uniqid('approval_', true);
+        $pendingActions = array_filter(
+            $request->getActions(),
+            static fn (Action $action): bool => $action->isPending(),
+        );
+
+        ChatResponse::sendApprovalRequest(
+            $requestId,
+            $request->getMessage(),
+            $pendingActions,
+        );
+
+        return $this->waitForDecision($requestId, $pendingActions);
+    }
+
+    /**
+     * @param Action[] $actions
+     *
+     * @return array<string, 'approve'|'reject'>
+     */
+    private function waitForDecision(string $requestId, array $actions): array
+    {
+        $decisions = [];
+        $maxWait = time() + 300; // 5-minute timeout
+
+        while (time() < $maxWait && count($decisions) < count($actions)) {
+            $key = "approval_{$requestId}";
+            if (isset(ApprovalRegistry::$decisions[$key])) {
+                $decisions = ApprovalRegistry::$decisions[$key];
+                unset(ApprovalRegistry::$decisions[$key]);
+                break;
+            }
+            usleep(100000); // 100ms
+        }
+
+        return $decisions;
+    }
+}
+
+/**
+ * Minimal in-memory registry for approval decisions.
+ * Browser POSTs to ApprovalController which populates this.
+ */
+final class ApprovalRegistry
+{
+    /**
+     * @var array<string, array<string, 'approve'|'reject'>>
+     */
+    public static array $decisions = [];
 }

@@ -58,10 +58,10 @@ final class NotesRag extends RAG
     #[\Override]
     protected function instructions(): string
     {
-        return 'You are a helpful and concise AWS Cloud Solutions Architect assistant. '
+        return 'You are a helpful and concise AI assistant. '
             .'Answer from the indexed Cloud Solutions Architect sources and the attached images. '
             .'Use source names as references and clearly say if the sources do not contain enough information. '
-            .'Format the answer in plain, easy-to-understand flowing text.';
+            .'Keep your answers short and format them in easy-to-understand flowing text.';
     }
 
     /** @return ToolInterface[]|ToolkitInterface[] */

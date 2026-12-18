@@ -1,11 +1,26 @@
 import { useState, useRef, useEffect } from 'react'
-import { Send, Loader } from 'lucide-react'
+import { Send, Loader, CheckCircle2, XCircle } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 
 interface Message {
   id: string
   type: 'user' | 'assistant'
   content: string
+}
+
+interface ApprovalAction {
+  id: string
+  name: string
+  description?: string
+  reason?: string
+}
+
+interface ApprovalRequest {
+  id: string
+  request_id: string
+  message: string
+  actions: ApprovalAction[]
+  decisions?: Record<string, 'approve' | 'reject'>
 }
 
 function generateThreadId(): string {
@@ -20,6 +35,7 @@ export function ChatWidget() {
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [threadId] = useState(generateThreadId)
+  const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -31,13 +47,13 @@ export function ChatWidget() {
 
   useEffect(() => {
     scrollToBottom()
-  }, [messages])
+  }, [messages, pendingApproval])
 
   useEffect(() => {
-    if (!isLoading) {
+    if (!isLoading && !pendingApproval) {
       inputRef.current?.focus()
     }
-  }, [isLoading])
+  }, [isLoading, pendingApproval])
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -110,6 +126,20 @@ export function ChatWidget() {
               if (line.startsWith('data: ')) {
                 try {
                   const data = JSON.parse(line.slice(6))
+
+                  if (data.type === 'approval') {
+                    setIsLoading(false)
+                    setPendingApproval({
+                      id: `approval_${Date.now()}`,
+                      request_id: data.request_id,
+                      message: data.message,
+                      actions: data.actions,
+                      decisions: {},
+                    })
+                    // Stream pauses here, waiting for approval
+                    return
+                  }
+
                   if (data.type === 'error') {
                     assistantContent = data.title
                       ? `⚠️ ${data.title}\n${data.content}`
@@ -124,6 +154,7 @@ export function ChatWidget() {
                     })
                     continue
                   }
+
                   if (data.type === 'text' && data.content) {
                     assistantContent += data.content
                     setMessages((prev) => {
@@ -134,6 +165,10 @@ export function ChatWidget() {
                       }
                       return updated
                     })
+                  }
+
+                  if (data.type === 'done') {
+                    reading = false
                   }
                 } catch {
                   // Skip invalid JSON lines
@@ -154,6 +189,47 @@ export function ChatWidget() {
       setMessages((prev) => [...prev, errorMessage])
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const handleApproval = async (approval: ApprovalRequest, decision: Record<string, 'approve' | 'reject'>) => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL || 'http://localhost:8080'}/api/chat/approval`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            request_id: approval.request_id,
+            decisions: decision,
+          }),
+        },
+      )
+
+      if (!response.ok) {
+        throw new Error('Approval submission failed')
+      }
+
+      setPendingApproval(null)
+      setIsLoading(false)
+    } catch (error) {
+      console.error('Approval error:', error)
+    }
+  }
+
+  const handleActionDecision = (approval: ApprovalRequest, actionId: string, decision: 'approve' | 'reject') => {
+    const updated = { ...approval }
+    updated.decisions = { ...(updated.decisions || {}) }
+    updated.decisions[actionId] = decision
+
+    // If all actions are decided, submit
+    if (Object.keys(updated.decisions).length === updated.actions.length) {
+      handleApproval(updated, updated.decisions)
+    } else {
+      setPendingApproval(updated)
     }
   }
 
@@ -210,7 +286,57 @@ export function ChatWidget() {
             </div>
           ))
         )}
-        {isLoading && (
+
+        {/* Approval Request UI */}
+        {pendingApproval && (
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+            <p className="font-semibold text-blue-900 mb-3">{pendingApproval.message}</p>
+            <div className="space-y-2">
+              {pendingApproval.actions.map((action) => {
+                const isDecided = pendingApproval.decisions?.[action.id]
+                return (
+                  <div key={action.id} className="flex items-start justify-between bg-white p-3 rounded border border-blue-200">
+                    <div className="flex-1">
+                      <p className="font-medium text-slate-900">{action.name}</p>
+                      {action.reason && <p className="text-xs text-slate-600 mt-1">{action.reason}</p>}
+                      {action.description && <p className="text-xs text-slate-700 mt-1">{action.description}</p>}
+                    </div>
+                    <div className="flex gap-2 ml-3 flex-shrink-0">
+                      {isDecided === 'approve' ? (
+                        <div className="flex items-center gap-1 text-green-600">
+                          <CheckCircle2 className="w-5 h-5" />
+                          <span className="text-xs font-medium">✓</span>
+                        </div>
+                      ) : isDecided === 'reject' ? (
+                        <div className="flex items-center gap-1 text-red-600">
+                          <XCircle className="w-5 h-5" />
+                          <span className="text-xs font-medium">✗</span>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => handleActionDecision(pendingApproval, action.id, 'approve')}
+                            className="px-3 py-1 bg-green-500 hover:bg-green-600 text-white text-xs rounded font-medium transition-colors"
+                          >
+                            Allow
+                          </button>
+                          <button
+                            onClick={() => handleActionDecision(pendingApproval, action.id, 'reject')}
+                            className="px-3 py-1 bg-red-500 hover:bg-red-600 text-white text-xs rounded font-medium transition-colors"
+                          >
+                            Deny
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {isLoading && !pendingApproval && (
           <div className="flex justify-start">
             <div className="bg-slate-100 border border-slate-200 text-slate-900 rounded-lg rounded-bl-none px-4 py-2">
               <div className="flex items-center gap-2">
@@ -233,12 +359,12 @@ export function ChatWidget() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Enter message..."
-            disabled={isLoading}
+            disabled={isLoading || pendingApproval !== null}
             className="flex-1 px-4 py-2 md:py-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed transition-all"
           />
           <button
             type="submit"
-            disabled={isLoading || !input.trim()}
+            disabled={isLoading || !input.trim() || pendingApproval !== null}
             className="px-4 py-2 md:py-3 bg-blue-500 hover:bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-lg transition-colors font-medium text-sm flex-shrink-0 flex items-center justify-center gap-2"
           >
             {isLoading ? <Loader className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -249,5 +375,6 @@ export function ChatWidget() {
     </div>
   )
 }
+
 
 
