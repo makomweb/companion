@@ -13,6 +13,8 @@ use NeuronAI\RAG\VectorStore\FileVectorStore;
 use NeuronAI\RAG\VectorStore\VectorStoreInterface;
 use NeuronAI\Tools\ToolInterface;
 use NeuronAI\Tools\Toolkits\ToolkitInterface;
+use NeuronAI\Workflow\Persistence\FilePersistence;
+use NeuronAI\Workflow\Persistence\PersistenceInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 final class NeuronAdapter implements NeuronAdapterInterface
@@ -25,6 +27,7 @@ final class NeuronAdapter implements NeuronAdapterInterface
         private readonly MessageStoreInterface $messageStore,
         private readonly OllamaEmbeddingsProvider $embeddings,
         private readonly FileVectorStore $vectorStore,
+        private readonly FilePersistence $persistence,
         #[AutowireIterator('app.neuron_tool')]
         private readonly iterable $tools,
     ) {
@@ -51,6 +54,11 @@ final class NeuronAdapter implements NeuronAdapterInterface
     public function getVectorStore(): VectorStoreInterface
     {
         return $this->vectorStore;
+    }
+
+    public function getPersistence(): PersistenceInterface
+    {
+        return $this->persistence;
     }
 
     /**

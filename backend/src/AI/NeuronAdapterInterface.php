@@ -10,6 +10,7 @@ use NeuronAI\RAG\Embeddings\EmbeddingsProviderInterface;
 use NeuronAI\RAG\VectorStore\VectorStoreInterface;
 use NeuronAI\Tools\ToolInterface;
 use NeuronAI\Tools\Toolkits\ToolkitInterface;
+use NeuronAI\Workflow\Persistence\PersistenceInterface;
 
 interface NeuronAdapterInterface
 {
@@ -20,6 +21,8 @@ interface NeuronAdapterInterface
     public function getEmbeddingsProvider(): EmbeddingsProviderInterface;
 
     public function getVectorStore(): VectorStoreInterface;
+
+    public function getPersistence(): PersistenceInterface;
 
     /**
      * @return ToolInterface[]|ToolkitInterface[]

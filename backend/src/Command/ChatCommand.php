@@ -35,10 +35,10 @@ class ChatCommand extends Command
         $io->note('Type "exit" or "quit" to end the conversation.');
 
         $this->chat->subscribe(new ChatEventHandler($io));
-
+        $onApprovalRequested = new ApprovalHandler($io);
         do {
             $question = $this->ask($input, $output);
-            $this->answer($question);
+            $this->answer($question, $onApprovalRequested);
         } while (!self::isExitCommand($question));
 
         return Command::SUCCESS;
@@ -57,10 +57,13 @@ class ChatCommand extends Command
         return (string) ($userInput ?? '');
     }
 
-    private function answer(string $question): void
+    private function answer(string $question, ApprovalHandler $onApprovalRequested): void
     {
         if (!empty($question)) {
-            $this->chat->submit(new UserMessage($question));
+            $this->chat->submit(
+                new UserMessage($question),
+                $onApprovalRequested
+            );
         }
     }
 

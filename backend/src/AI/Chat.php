@@ -9,6 +9,7 @@ use NeuronAI\Chat\History\MessageStoreInterface;
 use NeuronAI\Providers\AIProviderInterface;
 use NeuronAI\Tools\ToolInterface;
 use NeuronAI\Tools\Toolkits\ToolkitInterface;
+use NeuronAI\Workflow\Persistence\PersistenceInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag('app.neuron_agent')]
@@ -17,6 +18,20 @@ final class Chat extends Agent
     public function __construct(private readonly NeuronAdapterInterface $adapter)
     {
         parent::__construct();
+    }
+
+    #[\Override]
+    protected function nodes(): array
+    {
+        $this->parallelToolCalls(false);
+
+        return parent::nodes();
+    }
+
+    #[\Override]
+    protected function persistence(): PersistenceInterface
+    {
+        return $this->adapter->getPersistence();
     }
 
     #[\Override]

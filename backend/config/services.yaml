@@ -4,6 +4,7 @@ parameters:
     ai.provider_endpoint: '%env(string:AI_PROVIDER_ENDPOINT)%'
     ai.model: '%env(string:AI_MODEL)%'
     ai.message_store_directory: '%kernel.project_dir%/var/message_store'
+    ai.workflow_store_directory: '%kernel.project_dir%/var/workflow_store'
     rag.source_directory: '%env(string:RAG_SOURCE_DIRECTORY)%'
     rag.store_directory: '%env(string:RAG_STORE_DIRECTORY)%'
     rag.embedding_model: '%env(string:RAG_EMBEDDING_MODEL)%'
@@ -26,6 +27,10 @@ services:
             
     NeuronAI\Chat\History\MessageStoreInterface:
         alias: 'NeuronAI\Chat\History\FileMessageStore'
+
+    NeuronAI\Workflow\Persistence\FilePersistence:
+        arguments:
+            $directory: '%ai.workflow_store_directory%'
 
     NeuronAI\RAG\Embeddings\OllamaEmbeddingsProvider:
         factory: ['@App\AI\Rag\OllamaEmbeddingsProviderFactory', 'create']

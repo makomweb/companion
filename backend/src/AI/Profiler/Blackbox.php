@@ -23,11 +23,11 @@ final class Blackbox
     {
         foreach ($agents as $agent) {
             assert($agent instanceof AgentInterface);
-            $agent->subscribe(ObservabilityEvent::class, $this->add(...));
+            $agent->subscribe(ObservabilityEvent::class, $this);
         }
     }
 
-    public function add(object $event): void
+    public function __invoke(object $event): void
     {
         assert($event instanceof ObservabilityEvent);
 
