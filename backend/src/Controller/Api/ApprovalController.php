@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\AI\ApprovalRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,11 +29,8 @@ final class ApprovalController extends AbstractController
             );
         }
 
-        // Store in session for the streaming response to pick up
-        $session = $request->getSession();
-        $key = "approval_{$requestId}";
-        $session->set($key, $decisions);
-        $session->save();
+        // Store in ApprovalRegistry for the streaming response to pick up
+        ApprovalRegistry::set("approval_{$requestId}", $decisions);
 
         return new JsonResponse(['status' => 'ok']);
     }

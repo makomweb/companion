@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\AI\ApprovalRegistry;
 use App\AI\Rag\NotesRag;
 use NeuronAI\Agent\Interrupt\Action;
 use NeuronAI\Agent\Interrupt\ApprovalRequest;
@@ -15,10 +16,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class ChatResponse extends StreamedResponse
 {
     /** @param non-empty-string $message */
-    private function __construct(NotesRag $chat, string $message)
+    private function __construct(NotesRag $chat, string $message, StreamingApprovalHandler $approvalHandler)
     {
         parent::__construct(
-            callbackOrChunks: self::createCallback($chat, $message),
+            callbackOrChunks: self::createCallback($chat, $message, $approvalHandler),
             status: Response::HTTP_OK,
             headers: self::createHeaders(),
         );
@@ -35,17 +36,18 @@ final class ChatResponse extends StreamedResponse
 
         $chat->setThreadId($threadId);
 
-        return new self($chat, $message);
+        $approvalHandler = new StreamingApprovalHandler();
+
+        return new self($chat, $message, $approvalHandler);
     }
 
     /** @param non-empty-string $message */
-    private static function createCallback(NotesRag $chat, string $message): callable
+    private static function createCallback(NotesRag $chat, string $message, StreamingApprovalHandler $approvalHandler): callable
     {
-        return static function () use ($chat, $message): void {
+        return static function () use ($chat, $message, $approvalHandler): void {
             set_time_limit(0);
 
             try {
-                $approvalHandler = new StreamingApprovalHandler();
                 $events = $chat->stream(new UserMessage($message));
 
                 while (true) {
@@ -157,8 +159,8 @@ final class ChatResponse extends StreamedResponse
 }
 
 /**
- * Streams approval requests and polls for decisions via shared memory.
- * Browser sends decisions to ApprovalController, which stores in a global registry.
+ * Streams approval requests and polls for decisions via request-scoped registry.
+ * Browser sends decisions to ApprovalController, which populates ApprovalRegistry.
  */
 final class StreamingApprovalHandler
 {
@@ -191,12 +193,12 @@ final class StreamingApprovalHandler
     {
         $decisions = [];
         $maxWait = time() + 300; // 5-minute timeout
+        $key = "approval_{$requestId}";
 
         while (time() < $maxWait && count($decisions) < count($actions)) {
-            $key = "approval_{$requestId}";
-            if (isset(ApprovalRegistry::$decisions[$key])) {
-                $decisions = ApprovalRegistry::$decisions[$key];
-                unset(ApprovalRegistry::$decisions[$key]);
+            if (ApprovalRegistry::has($key)) {
+                $decisions = ApprovalRegistry::get($key);
+                ApprovalRegistry::remove($key);
                 break;
             }
             usleep(100000); // 100ms
@@ -204,16 +206,4 @@ final class StreamingApprovalHandler
 
         return $decisions;
     }
-}
-
-/**
- * Minimal in-memory registry for approval decisions.
- * Browser POSTs to ApprovalController which populates this.
- */
-final class ApprovalRegistry
-{
-    /**
-     * @var array<string, array<string, 'approve'|'reject'>>
-     */
-    public static array $decisions = [];
 }
