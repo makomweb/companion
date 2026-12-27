@@ -4,24 +4,28 @@ declare(strict_types=1);
 
 namespace App\AI;
 
-use NeuronAI\Tools\ToolInterface;
+use App\AI\Rag\SourceRetrievalTool;
 use NeuronAI\Tools\Toolkits\AbstractToolkit;
 
 final class AppToolkit extends AbstractToolkit
 {
-    /**
-     * @param ToolInterface[] $tools
-     */
-    public function __construct(private readonly array $tools)
-    {
+    public function __construct(
+        private readonly CurrentTime $currentTime,
+        private readonly SourceRetrievalTool $searchSources,
+        private readonly ResolveDate $resolveDate,
+    ) {
     }
 
     public function provide(): array
     {
-        return $this->tools;
+        return [
+            $this->currentTime,
+            $this->searchSources,
+            $this->resolveDate,
+        ];
     }
 
-    public function guidelines(): ?string
+    public function guidelines(): string
     {
         return <<<'TEXT'
 You have access to the following tools to assist with queries:

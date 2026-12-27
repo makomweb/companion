@@ -51,4 +51,3 @@ class ApprovalControllerTest extends WebTestCase
         $this->assertTrue($client->getResponse()->isClientError());
     }
 }
-

@@ -54,10 +54,6 @@ services:
             $providerEndpoint: '%ai.provider_endpoint%'
             $model: '%ai.model%'
 
-    App\AI\NeuronAdapter:
-        arguments:
-            $tools: !tagged_iterator 'app.neuron_tool'
-
     Twig\Extra\Markdown\MarkdownExtension:
         tags:
             - 'twig.extension'
