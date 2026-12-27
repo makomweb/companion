@@ -16,10 +16,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class ChatResponse extends StreamedResponse
 {
     /** @param non-empty-string $message */
-    private function __construct(NotesRag $chat, string $message, StreamingApprovalHandler $approvalHandler)
+    private function __construct(NotesRag $chat, string $message)
     {
         parent::__construct(
-            callbackOrChunks: self::createCallback($chat, $message, $approvalHandler),
+            callbackOrChunks: self::createCallback($chat, $message),
             status: Response::HTTP_OK,
             headers: self::createHeaders(),
         );
@@ -36,15 +36,13 @@ final class ChatResponse extends StreamedResponse
 
         $chat->setThreadId($threadId);
 
-        $approvalHandler = new StreamingApprovalHandler();
-
-        return new self($chat, $message, $approvalHandler);
+        return new self($chat, $message);
     }
 
     /** @param non-empty-string $message */
-    private static function createCallback(NotesRag $chat, string $message, StreamingApprovalHandler $approvalHandler): callable
+    private static function createCallback(NotesRag $chat, string $message): callable
     {
-        return static function () use ($chat, $message, $approvalHandler): void {
+        return static function () use ($chat, $message): void {
             set_time_limit(0);
 
             try {
@@ -66,15 +64,26 @@ final class ChatResponse extends StreamedResponse
                     $request = $state->getInterruptRequest();
                     assert($request instanceof ApprovalRequest);
 
-                    // Wait for approval decision from browser
-                    // This will generate the requestId and store it
-                    $decisions = $approvalHandler($request);
+                    // Generate and send approval request to browser
+                    // This will create the requestId
+                    $pendingActions = array_filter(
+                        $request->getActions(),
+                        static fn (Action $action): bool => $action->isPending(),
+                    );
 
-                    // Now get the requestId that was generated
-                    $requestId = $approvalHandler->getRequestId();
+                    $requestId = uniqid('approval_', true);
+                    ChatResponse::sendApprovalRequest(
+                        $requestId,
+                        $request->getMessage(),
+                        $pendingActions,
+                    );
 
-                    // Store chat instance so approval request can continue the stream
+                    // Store chat instance BEFORE waiting for decision
+                    // So when ApprovalController tries to get it, it's already there
                     ApprovalRegistry::setPending("approval_{$requestId}", $chat, $chat->getThreadId(), $message);
+
+                    // Now wait for the browser to send the approval decision via POST
+                    $decisions = self::waitForApprovalDecision($requestId, $pendingActions);
 
                     if (empty($decisions)) {
                         break;
@@ -88,6 +97,29 @@ final class ChatResponse extends StreamedResponse
                 self::sendError($exception->getMessage());
             }
         };
+    }
+
+    /**
+     * @param Action[] $actions
+     *
+     * @return array<string, 'approve'|'reject'>
+     */
+    private static function waitForApprovalDecision(string $requestId, array $actions): array
+    {
+        $decisions = [];
+        $maxWait = time() + 300; // 5-minute timeout
+        $key = "approval_{$requestId}";
+
+        while (time() < $maxWait && count($decisions) < count($actions)) {
+            if (ApprovalRegistry::hasDecisions($key)) {
+                $decisions = ApprovalRegistry::getDecisions($key);
+                ApprovalRegistry::removeDecisions($key);
+                break;
+            }
+            usleep(100000); // 100ms
+        }
+
+        return $decisions;
     }
 
     public static function sendChunk(string $chunk): void
@@ -165,62 +197,5 @@ final class ChatResponse extends StreamedResponse
             'Connection' => 'keep-alive',
             'X-Accel-Buffering' => 'no',
         ];
-    }
-}
-
-/**
- * Streams approval requests and polls for decisions via request-scoped registry.
- * Browser sends decisions to ApprovalController, which populates ApprovalRegistry.
- */
-final class StreamingApprovalHandler
-{
-    private ?string $requestId = null;
-
-    /**
-     * @return array<string, 'approve'|'reject'>
-     */
-    public function __invoke(ApprovalRequest $request): array
-    {
-        $this->requestId = uniqid('approval_', true);
-        $pendingActions = array_filter(
-            $request->getActions(),
-            static fn (Action $action): bool => $action->isPending(),
-        );
-
-        ChatResponse::sendApprovalRequest(
-            $this->requestId,
-            $request->getMessage(),
-            $pendingActions,
-        );
-
-        return $this->waitForDecision($this->requestId, $pendingActions);
-    }
-
-    public function getRequestId(): ?string
-    {
-        return $this->requestId;
-    }
-
-    /**
-     * @param Action[] $actions
-     *
-     * @return array<string, 'approve'|'reject'>
-     */
-    private function waitForDecision(string $requestId, array $actions): array
-    {
-        $decisions = [];
-        $maxWait = time() + 300; // 5-minute timeout
-        $key = "approval_{$requestId}";
-
-        while (time() < $maxWait && count($decisions) < count($actions)) {
-            if (ApprovalRegistry::hasDecisions($key)) {
-                $decisions = ApprovalRegistry::getDecisions($key);
-                ApprovalRegistry::removeDecisions($key);
-                break;
-            }
-            usleep(100000); // 100ms
-        }
-
-        return $decisions;
     }
 }
