@@ -36,19 +36,18 @@ final class ResolveDate extends Tool
         ];
     }
 
+    protected function approvalPolicy(): string
+    {
+        return 'Is the agent allowed to resolve the provided relative date?';
+    }
+
     public function __invoke(string $input): ToolOutput
     {
-        try {
-            $date = $this->currentDate->modify(self::normalize($input));
+        $date = $this->currentDate->modify(self::normalize($input));
 
-            return ToolOutput::text(
-                sprintf('%s (%s)', $date->format('Y-m-d'), $date->format('l'))
-            );
-        } catch (\Throwable $ex) {
-            return ToolOutput::error(
-                sprintf('Converting "%s" has failed because of %s!', $input, $ex->getMessage())
-            );
-        }
+        return ToolOutput::text(
+            sprintf('%s (%s)', $date->format('Y-m-d'), $date->format('l'))
+        );
     }
 
     private static function normalize(string $input): string

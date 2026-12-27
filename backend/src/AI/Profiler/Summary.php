@@ -74,7 +74,7 @@ final readonly class Summary
 
                 $role = $message['role'];
                 assert(is_string($role));
-                assert('user' === $role, sprintf('Unsupported role "%s"!', $role));
+                assert(in_array($role, ['user', 'assistant'], strict: false), sprintf('Unsupported role "%s"!', $role));
                 assert(array_key_exists('content', $message));
 
                 $content = $message['content'];

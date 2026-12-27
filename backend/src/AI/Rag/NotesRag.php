@@ -58,10 +58,15 @@ final class NotesRag extends RAG
     #[\Override]
     protected function instructions(): string
     {
-        return 'You are a helpful and concise AI assistant. '
-            .'Answer from the indexed Cloud Solutions Architect sources and the attached images. '
-            .'Use source names as references and clearly say if the sources do not contain enough information. '
-            .'Keep your answers short and format them in easy-to-understand flowing text.';
+        return <<<'TEXT'
+You have access to the following tools to assist with queries:
+
+- **current_time**: Read the current server date and time in ISO 8601 format
+- **search_sources**: Search the indexed sources for relevant information
+- **resolve_date**: Resolve date and time-related calculations
+
+Use these tools strategically to provide accurate and up-to-date information.
+TEXT;
     }
 
     /** @return ToolInterface[]|ToolkitInterface[] */
