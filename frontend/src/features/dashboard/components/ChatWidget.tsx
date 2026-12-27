@@ -128,7 +128,7 @@ export function ChatWidget() {
                   const data = JSON.parse(line.slice(6))
 
                   if (data.type === 'approval') {
-                    setIsLoading(false)
+                    // Store reader and stream continuation for later
                     setPendingApproval({
                       id: `approval_${Date.now()}`,
                       request_id: data.request_id,
@@ -136,8 +136,9 @@ export function ChatWidget() {
                       actions: data.actions,
                       decisions: {},
                     })
-                    // Stream pauses here, waiting for approval
-                    return
+                    // Don't set isLoading to false - keep stream active
+                    // Continue reading to get the rest after approval
+                    continue
                   }
 
                   if (data.type === 'error') {
@@ -213,10 +214,100 @@ export function ChatWidget() {
         throw new Error('Approval submission failed')
       }
 
+      // Clear pending approval
       setPendingApproval(null)
-      setIsLoading(false)
+
+      // Read the stream response from approval (continuation of the original response)
+      if (response.body) {
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+
+        // Find or create the assistant message
+        const assistantMessageId = `msg_${Date.now()}_assistant`
+        let assistantContent = ''
+
+        // Add empty assistant message if not exists
+        setMessages((prev) => {
+          const lastMsg = prev[prev.length - 1]
+          if (lastMsg?.type === 'assistant') {
+            return prev
+          }
+          return [
+            ...prev,
+            {
+              id: assistantMessageId,
+              type: 'assistant',
+              content: '',
+            },
+          ]
+        })
+
+        try {
+          let reading = true
+          while (reading) {
+            const { done, value } = await reader.read()
+            if (done) {
+              reading = false
+              continue
+            }
+
+            const chunk = decoder.decode(value, { stream: true })
+            const lines = chunk.split('\n')
+
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                try {
+                  const data = JSON.parse(line.slice(6))
+
+                  if (data.type === 'text' && data.content) {
+                    assistantContent += data.content
+                    setMessages((prev) => {
+                      const updated = [...prev]
+                      const lastMsg = updated[updated.length - 1]
+                      if (lastMsg?.type === 'assistant') {
+                        lastMsg.content = assistantContent
+                      }
+                      return updated
+                    })
+                  }
+
+                  if (data.type === 'error') {
+                    assistantContent = data.title
+                      ? `⚠️ ${data.title}\n${data.content}`
+                      : `❌ Fehler: ${data.content}`
+                    setMessages((prev) => {
+                      const updated = [...prev]
+                      const lastMsg = updated[updated.length - 1]
+                      if (lastMsg?.type === 'assistant') {
+                        lastMsg.content = assistantContent
+                      }
+                      return updated
+                    })
+                  }
+
+                  if (data.type === 'done') {
+                    reading = false
+                  }
+                } catch {
+                  // Skip invalid JSON lines
+                }
+              }
+            }
+          }
+        } finally {
+          reader.releaseLock()
+        }
+      }
     } catch (error) {
       console.error('Approval error:', error)
+      const errorMessage: Message = {
+        id: `msg_${Date.now()}_error`,
+        type: 'assistant',
+        content: `❌ Fehler: ${error instanceof Error ? error.message : 'Approval fehlgeschlagen'}`,
+      }
+      setMessages((prev) => [...prev, errorMessage])
+    } finally {
+      setIsLoading(false)
     }
   }
 

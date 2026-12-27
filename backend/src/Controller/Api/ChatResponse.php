@@ -58,6 +58,7 @@ final class ChatResponse extends StreamedResponse
                     }
 
                     $state = $events->getReturn();
+
                     if (!$state->isInterrupted()) {
                         break;
                     }
@@ -65,6 +66,12 @@ final class ChatResponse extends StreamedResponse
                     $request = $state->getInterruptRequest();
                     assert($request instanceof ApprovalRequest);
 
+                    $requestId = $approvalHandler->getRequestId();
+
+                    // Store chat instance so approval request can continue the stream
+                    ApprovalRegistry::setPending("approval_{$requestId}", $chat, $chat->getThreadId(), $message);
+
+                    // Wait for approval decision from browser
                     $decisions = $approvalHandler($request);
                     if (empty($decisions)) {
                         break;
@@ -164,24 +171,31 @@ final class ChatResponse extends StreamedResponse
  */
 final class StreamingApprovalHandler
 {
+    private ?string $requestId = null;
+
     /**
      * @return array<string, 'approve'|'reject'>
      */
     public function __invoke(ApprovalRequest $request): array
     {
-        $requestId = uniqid('approval_', true);
+        $this->requestId = uniqid('approval_', true);
         $pendingActions = array_filter(
             $request->getActions(),
             static fn (Action $action): bool => $action->isPending(),
         );
 
         ChatResponse::sendApprovalRequest(
-            $requestId,
+            $this->requestId,
             $request->getMessage(),
             $pendingActions,
         );
 
-        return $this->waitForDecision($requestId, $pendingActions);
+        return $this->waitForDecision($this->requestId, $pendingActions);
+    }
+
+    public function getRequestId(): ?string
+    {
+        return $this->requestId;
     }
 
     /**
@@ -196,9 +210,9 @@ final class StreamingApprovalHandler
         $key = "approval_{$requestId}";
 
         while (time() < $maxWait && count($decisions) < count($actions)) {
-            if (ApprovalRegistry::has($key)) {
-                $decisions = ApprovalRegistry::get($key);
-                ApprovalRegistry::remove($key);
+            if (ApprovalRegistry::hasDecisions($key)) {
+                $decisions = ApprovalRegistry::getDecisions($key);
+                ApprovalRegistry::removeDecisions($key);
                 break;
             }
             usleep(100000); // 100ms
