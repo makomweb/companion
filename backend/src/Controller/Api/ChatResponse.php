@@ -71,7 +71,7 @@ final class ChatResponse extends StreamedResponse
                         static fn (Action $action): bool => $action->isPending(),
                     );
 
-                    $requestId = uniqid('approval_', true);
+                    $requestId = uniqid('', true); // No prefix, we'll add it ourselves
                     ChatResponse::sendApprovalRequest(
                         $requestId,
                         $request->getMessage(),
@@ -80,10 +80,11 @@ final class ChatResponse extends StreamedResponse
 
                     // Store chat instance BEFORE waiting for decision
                     // So when ApprovalController tries to get it, it's already there
-                    ApprovalRegistry::setPending("approval_{$requestId}", $chat, $chat->getThreadId(), $message);
+                    $registryKey = "approval_{$requestId}";
+                    ApprovalRegistry::setPending($registryKey, $chat, $chat->getThreadId(), $message);
 
                     // Now wait for the browser to send the approval decision via POST
-                    $decisions = self::waitForApprovalDecision($requestId, $pendingActions);
+                    $decisions = self::waitForApprovalDecision($registryKey, $pendingActions);
 
                     if (empty($decisions)) {
                         break;
@@ -104,16 +105,15 @@ final class ChatResponse extends StreamedResponse
      *
      * @return array<string, 'approve'|'reject'>
      */
-    private static function waitForApprovalDecision(string $requestId, array $actions): array
+    private static function waitForApprovalDecision(string $registryKey, array $actions): array
     {
         $decisions = [];
         $maxWait = time() + 300; // 5-minute timeout
-        $key = "approval_{$requestId}";
 
         while (time() < $maxWait && count($decisions) < count($actions)) {
-            if (ApprovalRegistry::hasDecisions($key)) {
-                $decisions = ApprovalRegistry::getDecisions($key);
-                ApprovalRegistry::removeDecisions($key);
+            if (ApprovalRegistry::hasDecisions($registryKey)) {
+                $decisions = ApprovalRegistry::getDecisions($registryKey);
+                ApprovalRegistry::removeDecisions($registryKey);
                 break;
             }
             usleep(100000); // 100ms
