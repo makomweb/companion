@@ -52,6 +52,7 @@ final class ApprovalController extends AbstractController
 
         /** @var NotesRag $chat */
         $chat = $pending['chat'];
+        $threadId = $pending['thread_id'];
 
         // Store decisions in registry so the stream request can pick them up
         ApprovalRegistry::setDecisions($key, $decisions);
@@ -59,10 +60,15 @@ final class ApprovalController extends AbstractController
         ApprovalRegistry::removePending($key);
 
         // Return a streamed response that continues the chat
-        $callback = static function () use ($chat, $decisions): void {
+        $callback = static function () use ($chat, $threadId, $decisions): void {
             set_time_limit(0);
 
             try {
+                // Ensure the chat has the correct thread ID for this conversation
+                if (null !== $threadId) {
+                    $chat->setThreadId($threadId);
+                }
+
                 // Submit the approval decisions and get new events
                 $events = $chat->submitApprovalDecisions($decisions)->events();
 
