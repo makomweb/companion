@@ -53,6 +53,9 @@ final class ApprovalController extends AbstractController
         /** @var NotesRag $chat */
         $chat = $pending['chat'];
 
+        // Store decisions in registry so the stream request can pick them up
+        ApprovalRegistry::setDecisions($key, $decisions);
+
         ApprovalRegistry::removePending($key);
 
         // Return a streamed response that continues the chat

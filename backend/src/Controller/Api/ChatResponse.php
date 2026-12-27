@@ -66,13 +66,16 @@ final class ChatResponse extends StreamedResponse
                     $request = $state->getInterruptRequest();
                     assert($request instanceof ApprovalRequest);
 
+                    // Wait for approval decision from browser
+                    // This will generate the requestId and store it
+                    $decisions = $approvalHandler($request);
+
+                    // Now get the requestId that was generated
                     $requestId = $approvalHandler->getRequestId();
 
                     // Store chat instance so approval request can continue the stream
                     ApprovalRegistry::setPending("approval_{$requestId}", $chat, $chat->getThreadId(), $message);
 
-                    // Wait for approval decision from browser
-                    $decisions = $approvalHandler($request);
                     if (empty($decisions)) {
                         break;
                     }
