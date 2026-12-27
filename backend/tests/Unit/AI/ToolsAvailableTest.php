@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\AI;
 
+use App\AI\AppToolkit;
 use App\AI\Chat;
 use App\AI\CurrentTime;
 use App\AI\NeuronAdapterInterface;
@@ -26,7 +27,7 @@ final class ToolsAvailableTest extends TestCase
         $adapter->method('getMessageStore')->willReturn(new InMemoryMessageStore());
         $adapter->method('getPersistence')->willReturn(new InMemoryPersistence());
         $currentTime = new CurrentTime();
-        $adapter->method('getTools')->willReturn([$currentTime]);
+        $adapter->method('getTools')->willReturn([new AppToolkit([$currentTime])]);
 
         $chat = new Chat($adapter);
 
@@ -35,7 +36,7 @@ final class ToolsAvailableTest extends TestCase
         $tools = $reflection->invoke($chat);
 
         self::assertCount(1, $tools);
-        self::assertSame($currentTime, $tools[0]);
+        self::assertInstanceOf(AppToolkit::class, $tools[0]);
     }
 
     public function test_notesrag_tools_returned(): void
@@ -47,7 +48,7 @@ final class ToolsAvailableTest extends TestCase
         $adapter->method('getEmbeddingsProvider')->willReturn(new FakeEmbeddingsProvider());
         $adapter->method('getPersistence')->willReturn(new InMemoryPersistence());
         $currentTime = new CurrentTime();
-        $adapter->method('getTools')->willReturn([$currentTime]);
+        $adapter->method('getTools')->willReturn([new AppToolkit([$currentTime])]);
 
         $normalizer = $this->createStub(NormalizerInterface::class);
         $normalizer->method('normalize')->willReturn([]);
@@ -60,6 +61,6 @@ final class ToolsAvailableTest extends TestCase
         $tools = $reflection->invoke($notesRag);
 
         self::assertCount(1, $tools, 'NotesRag should have same tools as Chat');
-        self::assertSame($currentTime, $tools[0]);
+        self::assertInstanceOf(AppToolkit::class, $tools[0]);
     }
 }
