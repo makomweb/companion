@@ -9,7 +9,7 @@
 - A suspended run ends the HTTP request without a `done` event.
 - A completed run ends with `done`.
 
-`POST /api/chat/approval` binds a fresh agent instance to the same thread, verifies the persisted run and interrupt IDs, and calls `submitApprovalDecisions()`. Its response is the next SSE segment. If NeuronAI suspends again, the frontend receives another `approval` event and repeats the decision request.
+An approval payload sent to the same `POST /api/chat` route binds a fresh agent instance to the same thread, verifies the persisted run and interrupt IDs, and calls `submitApprovalDecisions()`. Its response is the next SSE segment. If NeuronAI suspends again, the frontend receives another `approval` event and repeats the decision request.
 
 ## Persistence
 
