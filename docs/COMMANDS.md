@@ -11,6 +11,8 @@ All available Make commands for local development.
 | `make up` | Start services |
 | `make down` | Stop services |
 | `make restart` | Restart app & cache |
+| `make open` | Open the local application |
+| `make hint` | Print local service URLs |
 
 ## Development
 
@@ -19,6 +21,10 @@ All available Make commands for local development.
 | `make shell` | Access backend container bash |
 | `make logs` | View real-time logs (Ctrl+C to exit) |
 | `make help` | Show all commands |
+| `make composer-install` | Install PHP dependencies |
+| `make composer-require PKG=vendor/package` | Add a PHP dependency |
+| `make npm-install` | Install frontend dependencies |
+| `make npm-require PKG=package` | Add a frontend dependency |
 
 ## Database
 
@@ -27,6 +33,7 @@ All available Make commands for local development.
 | `make db` | Create database & schema |
 | `make create-database` | Create database only |
 | `make create-schema` | Create tables from entities |
+| `make seed` | Create demo and admin users |
 
 ## Quality Assurance
 
@@ -34,6 +41,7 @@ All available Make commands for local development.
 |---------|---------|
 | `make test` | Run PHPUnit tests |
 | `make frontend-test` | Run Vitest (React) tests |
+| `make frontend-build` | Build the Vite frontend |
 | `make sa` | Static analysis (PHPStan) |
 | `make cs` | Fix code style |
 | `make arch` | Architecture check (Deptrac) |

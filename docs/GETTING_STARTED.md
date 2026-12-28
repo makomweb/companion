@@ -14,7 +14,10 @@ This builds images, installs dependencies, starts services, and initializes the 
 **Access:**
 - Frontend: http://localhost:5173
 - Backend: http://localhost:8080/api/health
-- Database UI: http://localhost:8085 (user: root, pwd: secret)
+- Dashboard: http://localhost:8001
+- Adminer: http://localhost:8085 (`root` / `secret`)
+
+Seeded users are `demo@example.com` / `secret` and `admin@example.com` / `secret`.
 
 ## Common First Steps
 
@@ -61,9 +64,18 @@ Edit `docker-compose.yaml` and change port numbers.
 docker compose logs db
 ```
 
+**AI provider unavailable?**
+
+Check the provider variables in `backend/.env.local`, the running stack, and backend logs:
+
+```bash
+make logs
+```
+
 ## Next Steps
 
 - Build features: See [Development Guide](./DEVELOPMENT.md)
 - Available commands: See [Commands Reference](./COMMANDS.md)
 - Tech stack details: See [Stack Overview](./STACK.md)
+- Browser approvals: See [NeuronAI Tool Approvals](./features/TOOL_APPROVALS.md)
 

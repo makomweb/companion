@@ -10,9 +10,9 @@
 ![app-ci-workflow](https://github.com/makomweb/companion/actions/workflows/app-ci.yaml/badge.svg)
 [![codecov](https://codecov.io/gh/makomweb/companion/graph/badge.svg?token=QA4U2DBXM9)](https://codecov.io/gh/makomweb/companion)
 
-A production-ready full-stack application scaffold combining **Symfony 8.1** backend + **React 18** frontend + **Docker** containerization, and comprehensive quality assurance which can be used as a project template. 🚀
+A full-stack application scaffold combining a **Symfony 8** backend, **React 18** frontend, and **Docker** development environment with strict, automated quality checks.
 
-Includes [**Neuron AI**](https://docs.neuron-ai.dev/) 🔗 integration for real-time LLM-powered conversations with tool execution capabilities, enabling intelligent chat features backed by your backend logic.
+It includes [**NeuronAI**](https://docs.neuron-ai.dev/) for persistent AI conversations, RAG over indexed sources, and tool calling with browser approval flows. NeuronAI is one integrated capability rather than a separate subsystem, so the CLI and web chat share the same agent behavior.
 
 <img src="./img/screenshot.png" alt="Companion Screenshot" width="600" />
 
@@ -21,23 +21,40 @@ Includes [**Neuron AI**](https://docs.neuron-ai.dev/) 🔗 integration for real-
 ## Quick Start
 
 ```bash
-make boot    # Setup everything
-make up      # Start services
+make boot    # First-time setup
+make up      # Start the stack
 make down    # Stop services
 ```
 
 **URLs:**
 - Frontend: http://localhost:5173
 - Backend: http://localhost:8080/api/health
-- Database UI: http://localhost:8085 (user: root, pwd: secret)
+- Dashboard: http://localhost:8001
+- Adminer: http://localhost:8085 (`root` / `secret`)
+
+## Highlights
+
+- Symfony 8 with strict types and typed API boundaries
+- React, TypeScript, Vite, and SSE-based chat streaming
+- NeuronAI agents with RAG, tool execution, durable workflow state, and browser approvals
+- MySQL and Valkey-backed local services
+- PHPStan level 8, PHPUnit, Vitest, ESLint, PHP-CS-Fixer, and Deptrac
 
 ## Common Commands
 
 ```bash
 make shell            # Access backend container
 make test             # Run tests
-make qa               # Full quality checks
+make qa               # Run the full quality suite
 make help             # Show all commands
 ```
 
-**Documentation:** See [`docs/`](./docs/INDEX.md)
+## Documentation
+
+- [Getting started](./docs/GETTING_STARTED.md)
+- [Stack and architecture](./docs/STACK.md)
+- [Development guide](./docs/DEVELOPMENT.md)
+- [Commands reference](./docs/COMMANDS.md)
+- [NeuronAI tool approvals](./docs/features/TOOL_APPROVALS.md)
+
+Start at the [documentation index](./docs/INDEX.md) for the complete map.

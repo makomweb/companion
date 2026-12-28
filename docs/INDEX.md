@@ -1,17 +1,19 @@
 # Companion Documentation
 
-A minimal, well-structured Symfony 8.1 + React 18 scaffold with Docker.
+A Symfony 8 + React 18 application with NeuronAI-powered chat, Docker, and strict automated quality checks.
 
-## 🚀 Getting Started
+## Start here
 
-**New to this project?**
-1. **[Getting Started](./GETTING_STARTED.md)** — Setup and first run
-2. **[Stack Overview](./STACK.md)** — What technologies we use and the underlying architecture
-3. **[Development Guide](./DEVELOPMENT.md)** — How to build features
-4. **[Commands Reference](./COMMANDS.md)** — All Make commands
+1. [Getting started](./GETTING_STARTED.md) — prerequisites, first run, local URLs, and troubleshooting
+2. [Stack overview](./STACK.md) — services, dependencies, and architecture
+3. [Development guide](./DEVELOPMENT.md) — backend, frontend, NeuronAI, and testing conventions
+4. [Commands reference](./COMMANDS.md) — supported Make targets
 
+## Features
 
-## Quick Reference
+- [NeuronAI tool approvals](./features/TOOL_APPROVALS.md) — unified HTTP flow, persistence, SSE continuation, and verification
+
+## Quick reference
 
 ```bash
 make boot           # Setup everything (first time only)
@@ -23,8 +25,9 @@ make qa             # Full quality checks
 make help           # Show all commands
 ```
 
-**Services:**
+Services:
 - Frontend: http://localhost:5173
-- Backend: http://localhost:8080
-- Database UI: http://localhost:8085 (user: root, pwd: secret)
+- Backend health: http://localhost:8080/api/health
+- Dashboard: http://localhost:8001
+- Adminer: http://localhost:8085 (`root` / `secret`)
 

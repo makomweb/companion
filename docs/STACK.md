@@ -4,8 +4,9 @@
 
 | Component | Technology |
 |-----------|-----------|
-| Backend | Symfony 8.1 + FrankenPHP |
+| Backend | Symfony 8 + PHP 8.5 + Caddy/FrankenPHP |
 | Frontend | React 18 + Vite + TypeScript |
+| AI | NeuronAI with Ollama-compatible inference, RAG, tools, and durable workflows |
 | Database | MySQL 8.4 |
 | Cache | Valkey (Redis compatible) |
 | Testing | PHPUnit, Vitest |
@@ -19,6 +20,10 @@ Browser (localhost:5173)
   └→ Fetch API
      └→ http://localhost:8080/api/*
         └→ Symfony
+           ├→ NeuronAI
+           │  ├→ AI provider
+           │  ├→ RAG/vector store
+           │  └→ file-backed chat and workflow state
            ├→ MySQL
            └→ Valkey
 ```
@@ -26,10 +31,11 @@ Browser (localhost:5173)
 ## Services
 
 **Backend** (`src/`)
-- Controllers: HTTP endpoints (`src/Controller/Api/`)
+- Controllers and request DTOs: HTTP endpoints (`src/Controller/API/`)
 - Entities: Database models (`src/Entity/`)
 - Repositories: Data queries (`src/Repository/`)
 - Commands: CLI tools (`src/Command/`)
+- AI: agents, adapters, RAG, profiling, and toolkits (`src/AI/`)
 
 **Frontend** (`frontend/src/`)
 - App.tsx: Root component
@@ -57,6 +63,12 @@ VITE_API_URL=http://localhost:8080
 - `cache_data`: Valkey cache
 
 Both survive container restarts.
+
+## NeuronAI
+
+The browser chat and CLI use NeuronAI agent execution. A turn is identified by a thread ID; NeuronAI persists conversation state and suspended tool approvals across HTTP requests. The browser receives SSE events and resumes an approval by posting to the same `/api/chat` endpoint.
+
+See [NeuronAI Tool Approvals](./features/TOOL_APPROVALS.md) for the request lifecycle.
 
 ---
 
