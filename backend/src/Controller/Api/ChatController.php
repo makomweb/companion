@@ -12,8 +12,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/chat', name: 'app_chat', methods: ['POST'])]
 class ChatController extends AbstractController
@@ -26,7 +24,6 @@ class ChatController extends AbstractController
 
     public function __invoke(
         #[MapRequestPayload] ChatRequest $request,
-        #[CurrentUser] UserInterface $user,
     ): Response {
         if ('' === trim($request->message) || '' === trim($request->threadId)) {
             return new JsonResponse(
@@ -36,7 +33,7 @@ class ChatController extends AbstractController
         }
 
         return ChatResponse::start(
-            $this->rag->for($this->conversationThread->forUser($user, $request->threadId)),
+            $this->rag->for($this->conversationThread->forUser($request->threadId)),
             $request->message,
         );
     }

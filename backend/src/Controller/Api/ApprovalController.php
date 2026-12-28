@@ -16,8 +16,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[Route('/chat/approval', name: 'app_chat_approval', methods: ['POST'])]
 final class ApprovalController extends AbstractController
@@ -30,7 +28,6 @@ final class ApprovalController extends AbstractController
 
     public function __invoke(
         #[MapRequestPayload] ApprovalDecisionRequest $request,
-        #[CurrentUser] UserInterface $user,
     ): Response {
         if (
             '' === trim($request->threadId)
@@ -44,7 +41,7 @@ final class ApprovalController extends AbstractController
             );
         }
 
-        $threadId = $this->conversationThread->forUser($user, $request->threadId);
+        $threadId = $this->conversationThread->forUser($request->threadId);
         $chat = $this->rag->for($threadId);
         $run = $chat->inspect();
 
