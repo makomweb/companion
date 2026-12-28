@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Controller\Api\Request;
 
+use App\Controller\Api\Request\ChatApproval;
+use App\Controller\Api\Request\ChatMessage;
 use App\Controller\Api\Request\ChatRequest;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Validator\Validation;
 
 final class ChatRequestTest extends TestCase
 {
@@ -13,8 +16,9 @@ final class ChatRequestTest extends TestCase
     {
         $request = new ChatRequest('thread-1', 'Hello');
 
-        self::assertTrue($request->isMessage());
-        self::assertFalse($request->isApproval());
+        $payload = $request->payload();
+        self::assertInstanceOf(ChatMessage::class, $payload);
+        self::assertSame('Hello', $payload->content);
     }
 
     public function test_it_distinguishes_an_approval_request(): void
@@ -26,8 +30,11 @@ final class ChatRequestTest extends TestCase
             decisions: ['call-1' => 'approve'],
         );
 
-        self::assertFalse($request->isMessage());
-        self::assertTrue($request->isApproval());
+        $payload = $request->payload();
+        self::assertInstanceOf(ChatApproval::class, $payload);
+        self::assertSame('run-1', $payload->requestId);
+        self::assertSame(1, $payload->interruptId);
+        self::assertSame(['call-1' => 'approve'], $payload->decisions);
     }
 
     public function test_it_rejects_mixed_payloads(): void
@@ -40,7 +47,27 @@ final class ChatRequestTest extends TestCase
             decisions: ['call-1' => 'approve'],
         );
 
-        self::assertFalse($request->isMessage());
-        self::assertFalse($request->isApproval());
+        $validator = Validation::createValidatorBuilder()
+            ->enableAttributeMapping()
+            ->getValidator();
+
+        self::assertNotCount(0, $validator->validate($request));
+    }
+
+    public function test_it_validates_approval_values(): void
+    {
+        $request = new ChatRequest(
+            threadId: 'thread-1',
+            requestId: '',
+            interruptId: 0,
+            decisions: ['call-1' => 'invalid'],
+        );
+        $validator = Validation::createValidatorBuilder()
+            ->enableAttributeMapping()
+            ->getValidator();
+
+        $violations = $validator->validate($request);
+
+        self::assertGreaterThanOrEqual(3, count($violations));
     }
 }
