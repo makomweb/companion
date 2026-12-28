@@ -17,6 +17,7 @@ use NeuronAI\RAG\VectorStore\VectorStoreInterface;
 use NeuronAI\Tools\ToolInterface;
 use NeuronAI\Tools\Toolkits\ToolkitInterface;
 use NeuronAI\Workflow\Node;
+use NeuronAI\Workflow\Persistence\PersistenceInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 #[AutoconfigureTag('app.neuron_agent')]
@@ -35,6 +36,12 @@ final class NotesRag extends RAG
     protected function provider(): AIProviderInterface
     {
         return $this->adapter->createAIProvider();
+    }
+
+    #[\Override]
+    protected function persistence(): PersistenceInterface
+    {
+        return $this->adapter->getPersistence();
     }
 
     #[\Override]

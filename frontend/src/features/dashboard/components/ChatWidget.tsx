@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Send, Loader, CheckCircle2, XCircle } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
+import { readEventStream } from './readEventStream'
 
 interface Message {
   id: string
@@ -18,9 +19,11 @@ interface ApprovalAction {
 interface ApprovalRequest {
   id: string
   request_id: string
+  interrupt_id: number
   message: string
   actions: ApprovalAction[]
   decisions?: Record<string, 'approve' | 'reject'>
+  assistant_message_id?: string
 }
 
 function generateThreadId(): string {
@@ -96,91 +99,57 @@ export function ChatWidget() {
       const assistantMessageId = `msg_${Date.now()}_assistant`
       let assistantContent = ''
 
-      if (response.body) {
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
+      // Add empty assistant message first
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantMessageId,
+          type: 'assistant',
+          content: '',
+        },
+      ])
 
-        // Add empty assistant message first
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: assistantMessageId,
-            type: 'assistant',
-            content: '',
-          },
-        ])
-
-        try {
-          let reading = true
-          while (reading) {
-            const { done, value } = await reader.read()
-            if (done) {
-              reading = false
-              continue
-            }
-
-            const chunk = decoder.decode(value, { stream: true })
-            const lines = chunk.split('\n')
-
-            for (const line of lines) {
-              if (line.startsWith('data: ')) {
-                try {
-                  const data = JSON.parse(line.slice(6))
-
-                  if (data.type === 'approval') {
-                    // Store reader and stream continuation for later
-                    setPendingApproval({
-                      id: `approval_${Date.now()}`,
-                      request_id: data.request_id,
-                      message: data.message,
-                      actions: data.actions,
-                      decisions: {},
-                    })
-                    // Don't set isLoading to false - keep stream active
-                    // Continue reading to get the rest after approval
-                    continue
-                  }
-
-                  if (data.type === 'error') {
-                    assistantContent = data.title
-                      ? `⚠️ ${data.title}\n${data.content}`
-                      : `❌ Fehler: ${data.content}`
-                    setMessages((prev) => {
-                      const updated = [...prev]
-                      const lastMsg = updated[updated.length - 1]
-                      if (lastMsg && lastMsg.id === assistantMessageId) {
-                        lastMsg.content = assistantContent
-                      }
-                      return updated
-                    })
-                    continue
-                  }
-
-                  if (data.type === 'text' && data.content) {
-                    assistantContent += data.content
-                    setMessages((prev) => {
-                      const updated = [...prev]
-                      const lastMsg = updated[updated.length - 1]
-                      if (lastMsg && lastMsg.id === assistantMessageId) {
-                        lastMsg.content = assistantContent
-                      }
-                      return updated
-                    })
-                  }
-
-                  if (data.type === 'done') {
-                    reading = false
-                  }
-                } catch {
-                  // Skip invalid JSON lines
-                }
-              }
-            }
-          }
-        } finally {
-          reader.releaseLock()
+      await readEventStream(response, (data) => {
+        if (data.type === 'approval' && data.request_id && data.interrupt_id && data.message && data.actions) {
+          setPendingApproval({
+            id: `approval_${Date.now()}`,
+            request_id: data.request_id,
+            interrupt_id: data.interrupt_id,
+            message: data.message,
+            actions: data.actions,
+            decisions: {},
+            assistant_message_id: assistantMessageId,
+          })
+          return
         }
-      }
+
+        if (data.type === 'error') {
+          assistantContent = data.title
+            ? `⚠️ ${data.title}\n${data.content}`
+            : `❌ Fehler: ${data.content}`
+          setMessages((prev) => {
+            const updated = [...prev]
+            const assistantMessage = updated.find((message) => message.id === assistantMessageId)
+            if (assistantMessage) {
+              assistantMessage.content = assistantContent
+            }
+            return updated
+          })
+          return
+        }
+
+        if (data.type === 'text' && data.content) {
+          assistantContent += data.content
+          setMessages((prev) => {
+            const updated = [...prev]
+            const assistantMessage = updated.find((message) => message.id === assistantMessageId)
+            if (assistantMessage) {
+              assistantMessage.content = assistantContent
+            }
+            return updated
+          })
+        }
+      })
     } catch (error) {
       const errorMessage: Message = {
         id: `msg_${Date.now()}_error`,
@@ -194,6 +163,8 @@ export function ChatWidget() {
   }
 
   const handleApproval = async (approval: ApprovalRequest, decision: Record<string, 'approve' | 'reject'>) => {
+    setIsLoading(true)
+
     try {
       const response = await fetch(
         `${import.meta.env.VITE_API_URL || 'http://localhost:8080'}/api/chat/approval`,
@@ -204,7 +175,9 @@ export function ChatWidget() {
           },
           credentials: 'include',
           body: JSON.stringify({
+            thread_id: threadId,
             request_id: approval.request_id,
+            interrupt_id: approval.interrupt_id,
             decisions: decision,
           }),
         },
@@ -217,87 +190,62 @@ export function ChatWidget() {
       // Clear pending approval
       setPendingApproval(null)
 
-      // Read the stream response from approval (continuation of the original response)
-      if (response.body) {
-        const reader = response.body.getReader()
-        const decoder = new TextDecoder()
+      const assistantMessageId = approval.assistant_message_id ?? `msg_${Date.now()}_assistant`
+      let assistantContent = messages.find((message) => message.id === assistantMessageId)?.content ?? ''
 
-        // Find or create the assistant message
-        const assistantMessageId = `msg_${Date.now()}_assistant`
-        let assistantContent = ''
-
-        // Add empty assistant message if not exists
-        setMessages((prev) => {
-          const lastMsg = prev[prev.length - 1]
-          if (lastMsg?.type === 'assistant') {
-            return prev
-          }
-          return [
-            ...prev,
-            {
-              id: assistantMessageId,
-              type: 'assistant',
-              content: '',
-            },
-          ]
-        })
-
-        try {
-          let reading = true
-          while (reading) {
-            const { done, value } = await reader.read()
-            if (done) {
-              reading = false
-              continue
-            }
-
-            const chunk = decoder.decode(value, { stream: true })
-            const lines = chunk.split('\n')
-
-            for (const line of lines) {
-              if (line.startsWith('data: ')) {
-                try {
-                  const data = JSON.parse(line.slice(6))
-
-                  if (data.type === 'text' && data.content) {
-                    assistantContent += data.content
-                    setMessages((prev) => {
-                      const updated = [...prev]
-                      const lastMsg = updated[updated.length - 1]
-                      if (lastMsg?.type === 'assistant') {
-                        lastMsg.content = assistantContent
-                      }
-                      return updated
-                    })
-                  }
-
-                  if (data.type === 'error') {
-                    assistantContent = data.title
-                      ? `⚠️ ${data.title}\n${data.content}`
-                      : `❌ Fehler: ${data.content}`
-                    setMessages((prev) => {
-                      const updated = [...prev]
-                      const lastMsg = updated[updated.length - 1]
-                      if (lastMsg?.type === 'assistant') {
-                        lastMsg.content = assistantContent
-                      }
-                      return updated
-                    })
-                  }
-
-                  if (data.type === 'done') {
-                    reading = false
-                  }
-                } catch {
-                  // Skip invalid JSON lines
-                }
-              }
-            }
-          }
-        } finally {
-          reader.releaseLock()
+      setMessages((prev) => {
+        if (prev.some((message) => message.id === assistantMessageId)) {
+          return prev
         }
-      }
+        return [
+          ...prev,
+          {
+            id: assistantMessageId,
+            type: 'assistant',
+            content: '',
+          },
+        ]
+      })
+
+      await readEventStream(response, (data) => {
+        if (data.type === 'text' && data.content) {
+          assistantContent += data.content
+          setMessages((prev) => {
+            const updated = [...prev]
+            const assistantMessage = updated.find((message) => message.id === assistantMessageId)
+            if (assistantMessage) {
+              assistantMessage.content = assistantContent
+            }
+            return updated
+          })
+        }
+
+        if (data.type === 'approval' && data.request_id && data.interrupt_id && data.message && data.actions) {
+          setPendingApproval({
+            id: `approval_${Date.now()}`,
+            request_id: data.request_id,
+            interrupt_id: data.interrupt_id,
+            message: data.message,
+            actions: data.actions,
+            decisions: {},
+            assistant_message_id: assistantMessageId,
+          })
+        }
+
+        if (data.type === 'error') {
+          assistantContent = data.title
+            ? `⚠️ ${data.title}\n${data.content}`
+            : `❌ Fehler: ${data.content}`
+          setMessages((prev) => {
+            const updated = [...prev]
+            const assistantMessage = updated.find((message) => message.id === assistantMessageId)
+            if (assistantMessage) {
+              assistantMessage.content = assistantContent
+            }
+            return updated
+          })
+        }
+      })
     } catch (error) {
       console.error('Approval error:', error)
       const errorMessage: Message = {
