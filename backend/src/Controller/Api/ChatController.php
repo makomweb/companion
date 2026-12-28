@@ -6,17 +6,13 @@ namespace App\Controller\Api;
 
 use App\AI\ConversationThread;
 use App\AI\Rag\NotesRag;
-use App\Controller\Api\Request\ChatApproval;
-use App\Controller\Api\Request\ChatMessage;
-use App\Controller\Api\Request\ChatRequest;
+use App\Controller\Api\Request\ChatRequestPayload;
 use NeuronAI\Agent\Interrupt\ApprovalRequest;
-use NeuronAI\Exceptions\InputTranslationException;
-use NeuronAI\Exceptions\WorkflowException;
+use NeuronAI\Workflow\WorkflowRunSnapshot;
 use NeuronAI\Workflow\WorkflowStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/chat', name: 'app_chat', methods: ['POST'])]
@@ -28,51 +24,40 @@ class ChatController extends AbstractController
     ) {
     }
 
-    public function __invoke(
-        #[MapRequestPayload] ChatRequest $request,
-    ): Response {
-        $payload = $request->payload();
-        if ($payload instanceof ChatMessage) {
-            return ChatResponse::start(
-                $this->rag->for($this->conversationThread->forUser($request->threadId)),
-                $payload->content,
-            );
-        }
+    public function __invoke(Request $request): Response
+    {
+        $payload = ChatRequestPayload::fromRequest($request);
 
-        return $this->resume($request->threadId, $payload);
+        return !$payload->isApproval()
+            ? $this->start($payload)
+            : $this->resume($payload);
     }
 
-    private function resume(string $threadId, ChatApproval $approval): Response
+    private function start(ChatRequestPayload $payload): Response
     {
-        $chat = $this->rag->for($this->conversationThread->forUser($threadId));
+        assert(!$payload->isApproval(), 'Should not be an approval!');
+
+        return ChatResponse::start(
+            $this->rag->for($this->conversationThread->forUser($payload->getThreadId())),
+            $payload->getMessage(),
+        );
+    }
+
+    private function resume(ChatRequestPayload $payload): Response
+    {
+        assert($payload->isApproval(), 'Must be an approval!');
+
+        $chat = $this->rag->for($this->conversationThread->forUser($payload->getThreadId()));
         $run = $chat->inspect();
 
-        if (
-            null === $run
-            || WorkflowStatus::Suspended !== $run->status
-            || $run->runId !== $approval->requestId
-            || !$run->interrupt instanceof ApprovalRequest
-            || $run->interrupt->getId() !== $approval->interruptId
-        ) {
-            return new JsonResponse(
-                ['error' => 'Approval request not found or already processed.'],
-                Response::HTTP_CONFLICT,
-            );
-        }
+        assert($run instanceof WorkflowRunSnapshot);
+        assert(WorkflowStatus::Suspended === $run->status);
+        assert($run->interrupt instanceof ApprovalRequest);
+        assert($run->runId === $payload->getRequestId());
+        assert($run->interrupt->getId() === $payload->getInterruptId());
 
-        try {
-            $execution = $chat->submitApprovalDecisions($approval->decisions);
-            return ChatResponse::resume($execution);
-        } catch (InputTranslationException $exception) {
-            return new JsonResponse(
-                ['error' => $exception->getMessage()],
-                Response::HTTP_UNPROCESSABLE_ENTITY,
-            );
-        } catch (WorkflowException $exception) {
-            return new JsonResponse(
-                ['error' => $exception->getMessage()],
-                Response::HTTP_CONFLICT,
-            );
-        }
+        $execution = $chat->submitApprovalDecisions($payload->getDecisions());
+
+        return ChatResponse::resume($execution);
     }
 }
