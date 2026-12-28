@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Api;
+namespace App\Controller\API;
 
 use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,7 +26,7 @@ class LoginController extends AbstractController
         /** @var array<string,mixed>|null $data */
         $data = json_decode($request->getContent(), true);
 
-        if (!\is_array($data)) {
+        if (!is_array($data)) {
             return $this->json([
                 'status' => 'error',
                 'message' => 'Invalid JSON',

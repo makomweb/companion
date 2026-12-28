@@ -1,5 +1,5 @@
 api_routes:
-    resource: ../src/Controller/Api
+    resource: ../src/Controller/API
     type: attribute
     prefix: /api
 
@@ -7,4 +7,4 @@ app_routes:
     resource: ../src/Controller
     type: attribute
     exclude:
-        - ../src/Controller/Api
+        - ../src/Controller/API

@@ -7,6 +7,7 @@ services:
       - "8080:8080"
     volumes:
       - ./backend:/app
+      - ./_rag-sources:/app/rag-sources:ro
     depends_on:
       db:
         condition: service_healthy
@@ -86,6 +87,7 @@ services:
     image: b4bz/homer:latest
     volumes:
       - ./dashboard/config.yml:/www/assets/config.yml
+      - ./backend/coverage:/www/public/coverage
     ports:
       - "8001:8080"    
     user: "1000:1001"

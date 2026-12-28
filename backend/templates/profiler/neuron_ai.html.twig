@@ -1,0 +1,239 @@
+{% extends '@WebProfiler/Profiler/layout.html.twig' %}
+
+{% block toolbar %}
+    {% set icon %}
+        <span class="icon">{{ include('profiler/icon.svg') }}</span>
+        <span class="sf-toolbar-value">{{ collector.events|length }}</span>
+    {% endset %}
+
+    {% set text %}
+        <div class="sf-toolbar-info-piece">
+            <b>Events</b>
+            <span>{{ collector.events|length }}</span>
+        </div>
+    {% endset %}
+
+    {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', { link: true, icon: icon, text: text }) }}
+{% endblock %}
+
+{% block menu %}
+    <span class="label">
+        {{ include('profiler/icon.svg') }}
+        <strong>Neuron AI</strong>
+        <span class="count">
+            <span>{{ collector.events|length }}</span>
+        </span>
+    </span>
+{% endblock %}
+
+{% block panel %}
+    <h2>Neuron AI</h2>
+    {% if collector.events is empty %}
+        <div class="empty">
+            <p>No events captured</p>
+        </div>
+    {% else %}
+        {% set summary = collector.summary %}
+        {% if summary %}
+            <div class="metrics">
+                <div class="metric-group">
+                    <div class="metric">
+                        <span class="value">{{ collector.events|length }}</span>
+                        <span class="label">Events</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.inferenceCalls|length }}</span>
+                        <span class="label">Inferences</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.retrievalCalls|length }}</span>
+                        <span class="label">Retrievals</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.toolCalls|length }}</span>
+                        <span class="label">Tool calls</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.usage.input_tokens|number_format }}</span>
+                        <span class="label">Input tokens</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.usage.output_tokens|number_format }}</span>
+                        <span class="label">Output tokens</span>
+                    </div>
+                    <div class="metric">
+                        <span class="value">{{ summary.durationMs|number_format(1) }} <small>ms</small></span>
+                        <span class="label">Duration</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Conversation</h3>
+            <table>
+                <tbody>
+                    <tr>
+                        <td class="font-normal break-long-words" title="{{ summary.instructions|e }}">
+                            <strong>Instructions</strong> · {{ summary.instructions|u.truncate(120, '…', false) }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-normal break-long-words" title="{{ summary.input|e }}">
+                            <strong>Input</strong> · {{ summary.input|u.truncate(120, '…', false) }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-normal break-long-words" title="{{ summary.output|e }}">
+                            <strong>Output</strong> · {{ summary.output|u.truncate(120, '…', false) }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            {% if summary.reasoning %}
+                <h3>Reasoning</h3>
+                <div class="card card-block break-long-words">{{ summary.reasoning|markdown_to_html }}</div>
+            {% endif %}
+
+            {% if summary.inferenceCalls %}
+                <table class="logs">
+                    <colgroup>
+                        <col width="1%">
+                        <col width="99%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="nowrap">#</th>
+                            <th>Inference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inference in summary.inferenceCalls %}
+                            <tr>
+                                <td class="font-normal text-muted text-right nowrap"><code>{{ loop.index }}</code></td>
+                                <td class="font-normal">
+                                    <div class="text-small text-muted">
+                                        {{ inference.getModel() }} · {{ inference.durationMs|number_format(1) }} ms
+                                    </div>
+                                    <div class="break-long-words" title="{{ inference.input|e }}">
+                                        <strong>Input</strong> · {{ inference.input|u.truncate(100, '…', false) }}
+                                    </div>
+                                    <div class="break-long-words" title="{{ inference.output|e }}">
+                                        <strong>Output</strong> · {{ inference.output|u.truncate(100, '…', false) }}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if summary.toolCalls %}
+                <table class="logs">
+                    <colgroup>
+                        <col width="1%">
+                        <col width="99%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="nowrap">#</th>
+                            <th>Tool Call</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tool in summary.toolCalls %}
+                            <tr>
+                                <td class="font-normal text-muted text-right nowrap"><code>{{ loop.index }}</code></td>
+                                <td class="font-normal">
+                                    <code>{{ tool.name }}</code>
+                                    <span class="text-small text-muted">
+                                        · {{ tool.durationMs is defined ? (tool.durationMs|number_format(1) ~ ' ms') : '—' }}
+                                    </span>
+                                    {% if tool.description %}
+                                        <br><span class="text-muted text-small break-long-words">{{ tool.description|u.truncate(120, '…', false) }}</span>
+                                    {% endif %}
+                                    <div class="break-long-words" title="{{ tool.input|e }}">
+                                        <strong>Input</strong> · {{ (tool.input ?: '—')|u.truncate(120, '…', false) }}
+                                    </div>
+                                    <div class="break-long-words" title="{{ tool.output|e }}">
+                                        <strong>Output</strong> · {{ (tool.output ?: '—')|u.truncate(120, '…', false) }}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if summary.retrievalCalls %}
+                <table class="logs">
+                    <colgroup>
+                        <col width="1%">
+                        <col width="99%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="nowrap">#</th>
+                            <th>Retrieval</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for retrieval in summary.retrievalCalls %}
+                            {% set retrievalId = 'neuron-retrieval-' ~ loop.index0 %}
+                            <tr>
+                                <td class="font-normal text-muted text-right nowrap"><code>{{ loop.index }}</code></td>
+                                <td class="font-normal">
+                                    <div class="text-small text-muted">
+                                        {{ retrieval.durationMs|number_format(1) }} ms
+                                    </div>
+                                    <div class="break-long-words" title="{{ retrieval.question|e }}">
+                                        <strong>Question</strong> · {{ retrieval.question|u.truncate(180, '…', false) }}
+                                    </div>
+                                    <div class="break-long-words" title="retrieval_documents_count">
+                                        <strong>Documents</strong> · {{ retrieval.documents|length }} document{{ retrieval.documents|length == 1 ? '' : 's' }}
+                                    </div>
+                                    <button type="button" class="btn btn-link text-small sf-toggle" data-toggle-selector="#{{ retrievalId }}" data-toggle-alt-content="Hide">
+                                        Show
+                                    </button>
+                                    <div id="{{ retrievalId }}" class="font-normal sf-toggle-content sf-toggle-hidden">
+                                        {{ profiler_dump(collector.varDump(retrieval.documents), maxDepth: 4) }}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        {% endif %}
+
+        <table class="logs">
+            <colgroup>
+                <col width="1%">
+                <col width="99%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th class="nowrap">#</th>
+                    <th>Event</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for event in collector.events %}
+                {% set detailsId = 'neuron-event-' ~ loop.index0 %}
+                <tr>
+                    <td class="font-normal text-muted text-right nowrap"><code>{{ loop.index }}</code></td>
+                    <td class="font-normal">
+                        <code>{{ event.name }}</code>
+                        <span class="text-muted text-small"> · {{ event.class|u.truncate(80, '…', false) }}</span>
+                        <button type="button" class="btn btn-link text-small sf-toggle" data-toggle-selector="#{{ detailsId }}" data-toggle-alt-content="Hide">
+                            Show
+                        </button>
+                        <div id="{{ detailsId }}" class="font-normal sf-toggle-content sf-toggle-hidden">
+                            {{ profiler_dump(collector.varDump(event.data), maxDepth: 3) }}
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

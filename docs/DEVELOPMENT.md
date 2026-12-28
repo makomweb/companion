@@ -16,10 +16,10 @@ bin/console doctrine:migrations:migrate
 ### Create Controller/API Endpoint
 
 ```bash
-bin/console make:controller Api/UserController
+bin/console make:controller API/UserController
 ```
 
-**Convention:** API controllers go in `src/Controller/Api/` with `#[Route('/endpoint')]` (prefix `/api` added automatically).
+**Convention:** API controllers go in `backend/src/Controller/API/` with `#[Route('/endpoint')]`; the `/api` prefix is configured by `backend/config/routes.yaml`.
 
 ### Create Service
 
@@ -60,6 +60,19 @@ export function MyComponent({ title }: MyComponentProps) {
   return <div>{title}</div>
 }
 ```
+
+## NeuronAI
+
+Application agents and RAG integrations live in `backend/src/AI/`. Reuse the existing adapter for providers, message storage, workflow persistence, vector storage, embeddings, and tools.
+
+For a tool requiring approval:
+
+- declare the tool approval policy in its NeuronAI tool definition;
+- let the agent suspend naturally;
+- stream the resulting approval event from `ChatResponse`;
+- resume through the same `/api/chat` endpoint with the persisted run and interrupt IDs.
+
+Do not keep live agent instances or suspended workflows in an in-memory registry. See [NeuronAI Tool Approvals](./features/TOOL_APPROVALS.md).
 
 ### Call Backend API
 
@@ -142,4 +155,5 @@ Check logs: `make logs`
 - **Commands:** [Commands Reference](./COMMANDS.md)
 - **Stack:** [Stack Overview](./STACK.md)
 - **Setup:** [Getting Started](./GETTING_STARTED.md)
+- **Tool approvals:** [NeuronAI Tool Approvals](./features/TOOL_APPROVALS.md)
 
