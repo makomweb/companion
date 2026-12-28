@@ -7,6 +7,7 @@ interface Message {
   id: string
   type: 'user' | 'assistant'
   content: string
+  createdAt: string
 }
 
 interface ApprovalAction {
@@ -31,6 +32,20 @@ function generateThreadId(): string {
     return crypto.randomUUID()
   }
   return `${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+}
+
+function formatMessageTime(value: string, now = new Date()): string {
+  const date = new Date(value)
+  const isToday =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate()
+
+  return new Intl.DateTimeFormat('de-DE', {
+    ...(isToday ? {} : { day: '2-digit', month: '2-digit', year: 'numeric' }),
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
 }
 
 export function ChatWidget() {
@@ -70,6 +85,7 @@ export function ChatWidget() {
       id: `msg_${Date.now()}`,
       type: 'user',
       content: messageText,
+      createdAt: new Date().toISOString(),
     }
 
     setMessages((prev) => [...prev, userMessage])
@@ -106,6 +122,7 @@ export function ChatWidget() {
           id: assistantMessageId,
           type: 'assistant',
           content: '',
+          createdAt: new Date().toISOString(),
         },
       ])
 
@@ -155,6 +172,7 @@ export function ChatWidget() {
         id: `msg_${Date.now()}_error`,
         type: 'assistant',
         content: `❌ Fehler: ${error instanceof Error ? error.message : 'Verbindung fehlgeschlagen'}`,
+        createdAt: new Date().toISOString(),
       }
       setMessages((prev) => [...prev, errorMessage])
     } finally {
@@ -203,6 +221,7 @@ export function ChatWidget() {
             id: assistantMessageId,
             type: 'assistant',
             content: '',
+            createdAt: new Date().toISOString(),
           },
         ]
       })
@@ -252,6 +271,7 @@ export function ChatWidget() {
         id: `msg_${Date.now()}_error`,
         type: 'assistant',
         content: `❌ Fehler: ${error instanceof Error ? error.message : 'Approval fehlgeschlagen'}`,
+        createdAt: new Date().toISOString(),
       }
       setMessages((prev) => [...prev, errorMessage])
     } finally {
@@ -285,7 +305,10 @@ export function ChatWidget() {
           </div>
         ) : (
           messages.map((message) => (
-            <div key={message.id} className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div
+              key={message.id}
+              className={`flex flex-col gap-1 ${message.type === 'user' ? 'items-end' : 'items-start'}`}
+            >
               <div
                 className={`max-w-xs sm:max-w-sm md:max-w-md px-4 py-2 rounded-lg text-sm break-words ${
                   message.type === 'user'
@@ -322,6 +345,13 @@ export function ChatWidget() {
                   message.content
                 )}
               </div>
+              <time
+                dateTime={message.createdAt}
+                title={new Date(message.createdAt).toLocaleString('de-DE')}
+                className="px-1 text-[11px] text-slate-400 tabular-nums"
+              >
+                {formatMessageTime(message.createdAt)}
+              </time>
             </div>
           ))
         )}

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Controller\Api;
+namespace App\Tests\Unit\Controller\API;
 
 use App\AI\Chat;
 use App\AI\NeuronAdapterInterface;
-use App\Controller\Api\ChatResponse;
+use App\Controller\API\DTO\ChatResponse;
 use NeuronAI\Chat\History\InMemoryMessageStore;
 use NeuronAI\Chat\Messages\AssistantMessage;
 use NeuronAI\Chat\Messages\ToolCallMessage;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Functional\Controller\Api;
+namespace App\Tests\Functional\Controller\API;
 
 use App\Tests\Functional\DBAwareWebTestCase;
 use PHPUnit\Framework\Attributes\Test;

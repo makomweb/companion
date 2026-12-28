@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Api\Request;
+namespace App\Controller\API\DTO;
 
 use Symfony\Component\HttpFoundation\Request;
 
-final readonly class ChatRequestPayload
+final readonly class ChatRequest
 {
     /**
      * @param array<string, mixed> $data

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\Api;
+namespace App\Controller\API\DTO;
 
 use NeuronAI\Agent\Agent;
 use NeuronAI\Agent\AgentState;
@@ -34,11 +34,11 @@ final class ChatResponse extends StreamedResponse
     }
 
     /**
-     * @param PendingExecution<AgentState> $execution
+     * @param PendingExecution<AgentState> $pending
      */
-    public static function resume(PendingExecution $execution): self
+    public static function resume(PendingExecution $pending): self
     {
-        return new self($execution->events());
+        return new self($pending->events());
     }
 
     /**

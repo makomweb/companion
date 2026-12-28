@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Controller\Api\Request;
+namespace App\Tests\Unit\Controller\API\Request;
 
-use App\Controller\Api\Request\ChatRequestPayload;
+use App\Controller\API\DTO\ChatRequest;
 use PHPUnit\Framework\TestCase;
 
 final class ChatRequestTest extends TestCase
 {
     public function test_it_distinguishes_a_message_request(): void
     {
-        $request = new ChatRequestPayload([
+        $request = new ChatRequest([
             'thread_id' => 'thread-1',
             'message' => 'Hello',
         ]);
@@ -23,7 +23,7 @@ final class ChatRequestTest extends TestCase
 
     public function test_it_distinguishes_an_approval_request(): void
     {
-        $request = new ChatRequestPayload([
+        $request = new ChatRequest([
             'thread_id' => 'thread-1',
             'request_id' => 'run-1',
             'interrupt_id' => 1,
@@ -38,7 +38,7 @@ final class ChatRequestTest extends TestCase
 
     public function test_it_rejects_invalid_decisions(): void
     {
-        $request = new ChatRequestPayload([
+        $request = new ChatRequest([
             'thread_id' => 'thread-1',
             'request_id' => 'run-1',
             'interrupt_id' => 1,
