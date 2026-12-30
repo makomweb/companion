@@ -18,10 +18,23 @@ It includes [**NeuronAI**](https://docs.neuron-ai.dev/) for persistent AI conver
 
 </div>
 
+## Requirements
+
+- **Docker** & **Docker Compose** – for containerized services
+- **Ollama** – runs locally on your machine (not containerized) for AI model inference
+  - [Install Ollama](https://ollama.com)
+  - Pull required models after installation:
+    ```bash
+    ollama pull gemma4:latest          # LLM for chat & RAG
+    ollama pull mxbai-embed-large:latest  # Embedding model for RAG
+    ```
+  - Runs on `http://localhost:11434` by default
+- **Node.js 20+** & **Composer** – optional; images handle dependency management
+
 ## Quick Start
 
 ```bash
-make boot    # First-time setup
+make boot    # First-time setup (starts Docker stack + initializes DB)
 make up      # Start the stack
 make down    # Stop services
 ```
