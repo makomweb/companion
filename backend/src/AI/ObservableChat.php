@@ -9,7 +9,7 @@ use App\AI\Observable\Dispatcher;
 use App\AI\Observable\Finished;
 use App\AI\Observable\Received;
 use App\AI\Observable\Started;
-use App\AI\Profiler\Blackbox;
+use App\Profiler\Blackbox;
 use NeuronAI\Agent\Interrupt\ApprovalRequest;
 use NeuronAI\Chat\Messages\Stream\Chunks\TextChunk;
 use NeuronAI\Chat\Messages\UserMessage;

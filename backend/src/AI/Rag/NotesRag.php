@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\AI\Rag;
 
 use App\AI\NeuronAdapterInterface;
-use App\AI\Profiler\Blackbox;
+use App\Profiler\Blackbox;
 use NeuronAI\Chat\History\MessageStoreInterface;
 use NeuronAI\Providers\AIProviderInterface;
 use NeuronAI\RAG\Embeddings\EmbeddingsProviderInterface;

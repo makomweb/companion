@@ -11,7 +11,7 @@ use App\AI\Observable\Dispatcher;
 use App\AI\Observable\ListenerRegistry;
 use App\AI\Observable\Received;
 use App\AI\ObservableChat;
-use App\AI\Profiler\Blackbox;
+use App\Profiler\Blackbox;
 use NeuronAI\Agent\Interrupt\ApprovalRequest;
 use NeuronAI\Chat\History\InMemoryMessageStore;
 use NeuronAI\Chat\Messages\AssistantMessage;

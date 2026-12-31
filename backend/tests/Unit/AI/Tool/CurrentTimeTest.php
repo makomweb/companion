@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\AI;
+namespace App\Tests\Unit\AI\Tool;
 
-use App\AI\CurrentTime;
+use App\AI\Tool\CurrentTime;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 

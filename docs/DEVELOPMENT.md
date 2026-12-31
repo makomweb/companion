@@ -63,7 +63,9 @@ export function MyComponent({ title }: MyComponentProps) {
 
 ## NeuronAI
 
-Application agents and RAG integrations live in `backend/src/AI/`. Reuse the existing adapter for providers, message storage, workflow persistence, vector storage, embeddings, and tools.
+Application agents and RAG integrations live in `backend/src/AI/`. NeuronAI tools are grouped under `AI/Tool/`, while provider, storage, and workflow adapters remain in `AI/` and RAG-specific integrations in `AI/Rag/`. Symfony profiler integration and trace analysis live in `backend/src/Profiler/`; security adapters live in `backend/src/Security/`.
+
+Reuse the existing adapter for providers, message storage, workflow persistence, vector storage, embeddings, and tools.
 
 For a tool requiring approval:
 
