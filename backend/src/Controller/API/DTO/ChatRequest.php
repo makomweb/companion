@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\API\DTO;
 
+use App\Assert\Assert;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class ChatRequest
@@ -72,6 +73,11 @@ final readonly class ChatRequest
         assert(is_array($decisions), 'Decisions should be an array!');
 
         foreach ($decisions as $key => $value) {
+            Assert::that(
+                is_string($key) && !empty($key) && in_array($value, ['approve', 'reject'], strict: true),
+                'Decisions should map action IDs to approve or reject!',
+            );
+
             assert(
                 is_string($key) && !empty($key) && in_array($value, ['approve', 'reject'], strict: true),
                 'Decisions should map action IDs to approve or reject!',
