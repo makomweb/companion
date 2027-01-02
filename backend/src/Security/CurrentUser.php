@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\AI;
+namespace App\Security;
 
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\User\UserInterface;

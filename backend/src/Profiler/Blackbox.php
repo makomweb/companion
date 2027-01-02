@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\AI\Profiler;
+namespace App\Profiler;
 
 use NeuronAI\Agent\AgentInterface;
 use NeuronAI\Observability\ObservabilityEvent;

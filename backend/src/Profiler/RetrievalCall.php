@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\AI\Profiler;
+namespace App\Profiler;
 
 final readonly class RetrievalCall
 {

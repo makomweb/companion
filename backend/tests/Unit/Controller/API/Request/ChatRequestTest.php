@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Controller\API\Request;
 
+use App\Assert\AssertException;
 use App\Controller\API\DTO\ChatRequest;
 use PHPUnit\Framework\TestCase;
 
@@ -45,7 +46,7 @@ final class ChatRequestTest extends TestCase
             'decisions' => ['call-1' => 'invalid'],
         ]);
 
-        $this->expectException(\AssertionError::class);
+        $this->expectException(AssertException::class);
 
         $request->getDecisions();
     }

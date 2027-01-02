@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\AI\Profiler;
+namespace App\Profiler;
 
 use Symfony\Bundle\FrameworkBundle\DataCollector\AbstractDataCollector;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -47,7 +47,7 @@ class DataCollector extends AbstractDataCollector implements LateDataCollectorIn
 
     public function collect(Request $request, Response $response, ?\Throwable $exception = null): void
     {
-        // NOTE: We already collected all events in the EventStore $events
+        // NOTE: We already collected all events in the Blackbox.
     }
 
     public function lateCollect(): void

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\AI\Rag\SourceRetrievalTool;
+use App\AI\Tool\CurrentTime;
+use App\AI\Tool\ResolveDate;
 use NeuronAI\Tools\Toolkits\AbstractToolkit;
 
 final class AppToolkit extends AbstractToolkit

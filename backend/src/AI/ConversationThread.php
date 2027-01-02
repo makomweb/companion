@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AI;
 
 use App\AI\Rag\NotesRag;
+use App\Security\CurrentUser;
 
 final readonly class ConversationThread
 {

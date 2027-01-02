@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\AI\Observable;
+namespace App\Tests\Unit\Profiler;
 
-use App\AI\Profiler\Blackbox;
-use App\AI\Profiler\DataCollector;
-use App\AI\Profiler\Event;
-use App\AI\Profiler\Summary;
+use App\Profiler\Blackbox;
+use App\Profiler\DataCollector;
+use App\Profiler\Event;
+use App\Profiler\Summary;
 use NeuronAI\Agent\Nodes\AgentStartNode;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

@@ -35,7 +35,9 @@ Browser (localhost:5173)
 - Entities: Database models (`src/Entity/`)
 - Repositories: Data queries (`src/Repository/`)
 - Commands: CLI tools (`src/Command/`)
-- AI: agents, adapters, RAG, profiling, and toolkits (`src/AI/`)
+- AI: agents, adapters, RAG, observability events, and NeuronAI tools (`src/AI/`)
+- Profiler: Symfony profiler integration and NeuronAI trace analysis (`src/Profiler/`)
+- Security: Symfony security adapters (`src/Security/`)
 
 **Frontend** (`frontend/src/`)
 - App.tsx: Root component
